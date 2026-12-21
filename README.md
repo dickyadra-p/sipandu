@@ -101,6 +101,8 @@ Latihan onboarding sintetis memperlihatkan alur G1–G5 dan rollback A → B →
 
 [Uji ulang onboarding dengan traceability terbaru](docs/examples/ci/HASIL_E2E_TRACEABILITY.md) mencakup mismatch serta revisi yang dipin ulang dengan approval lama.
 
+[Review traceability di runner dan batas pin](docs/examples/ci/TRACEABILITY_RUNNER_REVIEW.md) menjelaskan bukti yang sudah diperiksa, kasus yang masih tertunda dan checklist sebelum penerapan pada proyek.
+
 ## Template profil proyek
 
 - Nama proyek, produk, pengguna, dan pemilik proses bisnis — {{isi setelah Discovery}}
