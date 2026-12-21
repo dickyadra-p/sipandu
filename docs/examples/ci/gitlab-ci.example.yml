@@ -15,12 +15,6 @@
         ''|*[!0-9]*) echo "CI_JOB_ID must be numeric" >&2; exit 2 ;;
       esac
       mkdir -p out/profile-evaluation
-      set --
-      case "${SCAFFOLD_REQUIRE_PIN_REGISTRY:-0}" in
-        0) ;;
-        1) set -- --require-pin-registry ;;
-        *) echo "Invalid pin registry mode" >&2; exit 2 ;;
-      esac
       python3 -B tools/evaluation/ci_review.py \
         --project "${SCAFFOLD_EVAL_PROJECT:-}" \
         --manifest "${SCAFFOLD_CONSISTENCY_MANIFEST:-}" \
@@ -36,7 +30,6 @@
         --expected-traceability-sha256 "${SCAFFOLD_TRACEABILITY_SHA256:-}" \
         --pin-registry "${SCAFFOLD_PIN_REGISTRY:-}" \
         --expected-pin-registry-sha256 "${SCAFFOLD_PIN_REGISTRY_SHA256:-}" \
-        "$@" \
         --expected-commit "${CI_COMMIT_SHA:-}" \
         --expected-catalog-sha256 "${SCAFFOLD_CATALOG_SHA256:-}" \
         --output "out/profile-evaluation/$CI_JOB_ID"

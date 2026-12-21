@@ -9,6 +9,7 @@ import ci_review
 import prepare_bound_fixture
 import synthetic_provenance
 import synthetic_approval_source
+import synthetic_pin_registry
 from action import run as action_runner
 from agentic import run as agentic_runner
 from eval_core import read_json
@@ -32,6 +33,8 @@ class ActionNaTest(unittest.TestCase):
         prov=synthetic_provenance.prepare(self.root,out/'binding.json',packet)
         decision=out/('decisions-'+label+'.json');authority=out/('authority-'+label+'.json')
         approvals=synthetic_approval_source.prepare(self.root,out/'binding.json',out/manifest,decision,authority)
+        pinfile=out/('pin-'+label+'.json')
+        pin=synthetic_pin_registry.prepare(self.root,out/'binding.json',self.root/approvals['traceability'],pinfile)
         exit_code=ci_review.run_ci(self.root,p+'project.json',p+manifest,p+'inventory.json',p+'binding.json',
             self.commit,meta['catalog_sha256'],self.root/label,assessment_path=p+'assessment.json',
             provenance_path=packet.relative_to(self.root).as_posix(),
@@ -39,7 +42,8 @@ class ActionNaTest(unittest.TestCase):
             approval_source_path=decision.relative_to(self.root).as_posix(),
             authority_source_path=authority.relative_to(self.root).as_posix(),
             expected_approval_policy_sha256=approvals['policy_sha256'],
-            traceability_path=approvals['traceability'],expected_traceability_sha256=approvals['traceability_sha256'])
+            traceability_path=approvals['traceability'],expected_traceability_sha256=approvals['traceability_sha256'],
+            pin_registry_path=pinfile.relative_to(self.root).as_posix(),expected_pin_registry_sha256=pin['registry_sha256'])
         report=json.loads((self.root/label/'ci-review.json').read_text())
         return exit_code,report
 

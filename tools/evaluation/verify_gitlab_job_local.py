@@ -18,6 +18,7 @@ from gate_check import POLICIES
 import action_na_fixture
 import synthetic_provenance
 import synthetic_approval_source
+import synthetic_pin_registry
 
 
 JOB = ".scaffold_evaluate_profiles"
@@ -26,6 +27,7 @@ CONFIG = ROOT / "docs/examples/ci/gitlab-ci.example.yml"
 EXPECTED = {
     "pass": (0, "Ready for review", "Go untuk pilot terbatas"),
     "hold": (2, "Hold", "Hold"),
+    "pin-mode-off": (2, "Hold", "Hold"),
     "no-go": (3, "No-Go", "No-Go"),
     "na-pending": (2, "Hold", "Hold"),
     "no-go-and-na-pending": (3, "No-Go", "No-Go"),
@@ -247,6 +249,7 @@ def plans(checkout):
                  'trace-crosswalk-hash-mismatch','trace-missing'):
         cases[name]=(passed,good,inventory_path,binding_path)
     cases['no-go-trace-missing']=(no_go,good,inventory_path,binding_fail)
+    cases['pin-mode-off']=(passed,good,inventory_path,binding_path)
     for kind in ('deterministic', 'agentic', 'mixed'):
         action_dir = variants / ('action-' + kind)
         subprocess.run(['python3', '-B', str(checkout/'tools/evaluation/prepare_bound_fixture.py'),
@@ -350,6 +353,14 @@ def verify(output):
                 manifest_source=projects['pass'][1]
             approval_meta=synthetic_approval_source.prepare(checkout,binding_source,manifest_source,decision_path,authority_path)
             decisions,_=read_json(decision_path);authority,_=read_json(authority_path)
+            pin_path=binding_source.parent/('pin-'+name+'.json')
+            pin_meta=synthetic_pin_registry.prepare(checkout,binding_source,checkout/approval_meta['traceability'],pin_path)
+            if name=='trace-crosswalk-hash-mismatch':
+                pin_data,_=read_json(pin_path)
+                pin_data['crosswalk_sha256']='0'*64
+                pin_data['decision']['subject']='fixture://crosswalk/sha256:'+'0'*64
+                pin_path.write_text(json.dumps(pin_data,indent=2)+'\n')
+                pin_meta['registry_sha256']=sha256(pin_path.read_bytes())
             if name=='trace-current-intent-bytes-mismatch':
                 crosswalk,_=read_json(checkout/approval_meta['traceability'])
                 with (checkout/crosswalk['current_intent']['path']).open('a') as document:document.write('\nchanged\n')
@@ -392,6 +403,9 @@ def verify(output):
                          "SCAFFOLD_AUTHORITY_SOURCE": '' if name=='approval-authority-missing' else authority_path.relative_to(checkout).as_posix(),
                          "SCAFFOLD_APPROVAL_POLICY_SHA256": '0'*64 if name=='approval-policy-mismatch' else approval_meta['policy_sha256'],
                          "SCAFFOLD_TRACEABILITY": '' if name in ('trace-missing','no-go-trace-missing') else approval_meta['traceability'],
+                         "SCAFFOLD_PIN_REGISTRY": '' if name == 'pin-mode-off' else pin_path.relative_to(checkout).as_posix(),
+                         "SCAFFOLD_PIN_REGISTRY_SHA256": pin_meta['registry_sha256'],
+                         "SCAFFOLD_REQUIRE_PIN_REGISTRY": '0' if name == 'pin-mode-off' else '1',
                          "SCAFFOLD_TRACEABILITY_SHA256": '0'*64 if name=='trace-crosswalk-hash-mismatch' else approval_meta['traceability_sha256'],
                          "SCAFFOLD_PROFILE_ASSESSMENT": '' if name == 'missing-assessment' else
                              assessment_variants.get(name, gen_assessment if name == 'gen-topics-omitted' else assessment).relative_to(checkout).as_posix()}

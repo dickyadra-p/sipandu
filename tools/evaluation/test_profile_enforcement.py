@@ -8,6 +8,7 @@ import ci_review
 import prepare_bound_fixture
 import synthetic_provenance
 import synthetic_approval_source
+import synthetic_pin_registry
 from eval_core import read_json
 from run_selected import sha256
 
@@ -28,6 +29,8 @@ class ProfileEnforcementTest(unittest.TestCase):
         prov = synthetic_provenance.prepare(self.root, out/'binding.json', packet)
         decision=out/('decisions-'+label+'.json');authority=out/('authority-'+label+'.json')
         approvals=synthetic_approval_source.prepare(self.root,out/'binding.json',out/'manifest.json',decision,authority)
+        pinfile=out/('pin-'+label+'.json')
+        pin=synthetic_pin_registry.prepare(self.root,out/'binding.json',self.root/approvals['traceability'],pinfile)
         result = ci_review.run_ci(self.root, prefix+'project.json', prefix+'manifest.json',
             prefix+'inventory.json', prefix+'binding.json', self.commit, meta['catalog_sha256'],
             self.root/label, assessment_path=(prefix+assessment if assessment else ''),
@@ -36,7 +39,8 @@ class ProfileEnforcementTest(unittest.TestCase):
             approval_source_path=decision.relative_to(self.root).as_posix(),
             authority_source_path=authority.relative_to(self.root).as_posix(),
             expected_approval_policy_sha256=approvals['policy_sha256'],
-            traceability_path=approvals['traceability'],expected_traceability_sha256=approvals['traceability_sha256'])
+            traceability_path=approvals['traceability'],expected_traceability_sha256=approvals['traceability_sha256'],
+            pin_registry_path=pinfile.relative_to(self.root).as_posix(),expected_pin_registry_sha256=pin['registry_sha256'])
         return result, json.loads((self.root/label/'ci-review.json').read_text())
 
     def edit(self, path, f):
