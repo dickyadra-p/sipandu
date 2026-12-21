@@ -99,6 +99,8 @@ Latihan onboarding sintetis memperlihatkan alur G1–G5 dan rollback A → B →
 
 [Hasil validasi onboarding dengan adapter approval dan provenance sintetis](docs/examples/HASIL_E2E_ONBOARDING_APPROVAL_PROVENANCE.md) mencatat gap pengikatan PRD–Intent–Plan dan batas capture sebelum uji runner resmi.
 
+[Uji ulang onboarding dengan traceability terbaru](docs/examples/ci/HASIL_E2E_TRACEABILITY.md) mencakup mismatch serta revisi yang dipin ulang dengan approval lama.
+
 ## Template profil proyek
 
 - Nama proyek, produk, pengguna, dan pemilik proses bisnis — {{isi setelah Discovery}}

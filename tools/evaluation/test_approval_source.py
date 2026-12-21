@@ -1,6 +1,7 @@
 import copy
 from datetime import timedelta
 from pathlib import Path
+import shutil
 import tempfile
 import unittest
 
@@ -8,8 +9,10 @@ import approval_source
 import prepare_bound_fixture
 import synthetic_approval_source
 import traceability
+import synthetic_traceability
 from eval_core import read_json
 from gate_check import instant
+from run_selected import sha256
 
 
 class ApprovalSourceTest(unittest.TestCase):
@@ -19,6 +22,7 @@ class ApprovalSourceTest(unittest.TestCase):
         prepare_bound_fixture.prepare(self.root,out,'a'*40)
         meta=synthetic_approval_source.prepare(self.root,out/'binding.json',out/'manifest.json',out/'decisions.json',out/'authority.json')
         self.policy=meta['policy_sha256'];self.manifest,_=read_json(out/'manifest.json')
+        self.trace_record,_=read_json(self.root/meta['traceability'])
         self.binding,_=read_json(out/'binding.json');self.decisions,_=read_json(out/'decisions.json');self.authority,_=read_json(out/'authority.json')
         self.subjects=traceability.verify(self.root,meta['traceability'],meta['traceability_sha256'],
                                           self.binding['target'],self.binding['candidate_fingerprint'])['subjects']
@@ -85,6 +89,31 @@ class ApprovalSourceTest(unittest.TestCase):
         planning=next(e for e in decisions['events'] if e['decision_key']=='planning-request')
         planning['observed_at']=(instant(intent['observed_at'])-timedelta(seconds=1)).isoformat()
         with self.assertRaisesRegex(ValueError,'decision order'):self.verify(decisions=decisions)
+
+    def test_new_coherent_revisions_cannot_reuse_old_approval(self):
+        for kind in ('prd','intent','plan'):
+            with self.subTest(kind=kind):
+                out=self.root/('revised-'+kind);out.mkdir();paths={}
+                for key in ('prd','intent','current_intent','plan'):
+                    path=out/(key+'.md');shutil.copyfile(self.root/self.trace_record[key]['path'],path);paths[key]=path
+                if kind=='prd':
+                    old=self.trace_record['prd']['sha256'];paths['prd'].write_text(paths['prd'].read_text()+'\nnew PRD\n')
+                    new=sha256(paths['prd'].read_bytes())
+                    for key in ('intent','current_intent'):
+                        paths[key].write_text(paths[key].read_text().replace('PRD-SHA256: '+old,'PRD-SHA256: '+new))
+                if kind=='intent':
+                    for key in ('intent','current_intent'):paths[key].write_text(paths[key].read_text()+'\nnew Intent\n')
+                if kind in ('prd','intent'):
+                    old=self.trace_record['intent']['sha256'];new=sha256(paths['intent'].read_bytes())
+                    paths['plan'].write_text(paths['plan'].read_text().replace('Intent-SHA256: '+old,'Intent-SHA256: '+new))
+                if kind=='plan':paths['plan'].write_text(paths['plan'].read_text()+'\nnew Plan\n')
+                meta=synthetic_traceability.prepare(self.root,self.root/'bound/binding.json',out/'trace.json',
+                    paths['prd'],paths['intent'],paths['plan'],current_intent=paths['current_intent'])
+                subjects=traceability.verify(self.root,meta['traceability'],meta['traceability_sha256'],
+                    self.binding['target'],self.binding['candidate_fingerprint'])['subjects']
+                with self.assertRaisesRegex(ValueError,'decision identity, state, target or candidate mismatch'):
+                    approval_source.verify(self.decisions,self.authority,self.manifest,self.binding['target'],
+                        self.binding['candidate_fingerprint'],self.policy,subjects)
 
 
 if __name__=='__main__':unittest.main()
