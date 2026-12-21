@@ -66,6 +66,19 @@ def run_ci(root, project, manifest, inventory_path, binding_path, expected_commi
     trace_review = {'verdict': 'Hold', 'error': 'traceability review not run'}
     provenance_hash = None
     approval_source_hash = authority_source_hash = None
+    # Capture parseable local snapshots independently of gate ordering. A digest
+    # identifies bytes observed here; it is not an authority or approval check.
+    snapshots = {}
+    for name, path in (('decision', approval_source_path), ('authority', authority_source_path)):
+        if path:
+            try:
+                snapshots[name] = read_json(consistency_check.local_file(root, path))
+            except (OSError, ValueError, TypeError, RecursionError):
+                pass  # Approval remains Hold if either input cannot be read.
+    if 'decision' in snapshots:
+        approval_source_hash = snapshots['decision'][1]
+    if 'authority' in snapshots:
+        authority_source_hash = snapshots['authority'][1]
     assessment_hash = None
     input_hash = inventory_hash = binding_hash = target = mode = None
     if project:
@@ -152,8 +165,10 @@ def run_ci(root, project, manifest, inventory_path, binding_path, expected_commi
             raise ValueError('traceability must be ready before approval source review')
         if not approval_source_path or not authority_source_path:
             raise ValueError('synthetic approval and authority snapshots required')
-        decisions, approval_source_hash = read_json(consistency_check.local_file(root, approval_source_path))
-        authority, authority_source_hash = read_json(consistency_check.local_file(root, authority_source_path))
+        if 'decision' not in snapshots or 'authority' not in snapshots:
+            raise ValueError('synthetic approval or authority snapshot unreadable or malformed')
+        decisions = snapshots['decision'][0]
+        authority = snapshots['authority'][0]
         approval_review = approval_source.verify(decisions, authority, doc, target, binding['candidate_fingerprint'],
                                                  expected_approval_policy_sha256, trace_review['subjects'], reviewed_at)
     except (OSError, ValueError, TypeError, KeyError, AttributeError, RecursionError) as error:

@@ -47,3 +47,15 @@ python3 -m unittest discover -s tools/evaluation -p 'test_approval_adapter_fixtu
 ```
 
 Fixture menguji keputusan sesuai scope, sumber tidak tersedia, mismatch, actor bukan manusia, role tidak sesuai, snapshot usang, revoked dan mode live. Hasil positif hanya `Ready for human review` dengan `actual_approval: Not run`. Fixture tidak menghubungkan atau mengotorisasi sumber resmi; verifikasi integrasi sesungguhnya harus disepakati dan diuji bersama owner sistem.
+
+## Rancangan pin crosswalk dan pemisahan kewenangan
+
+Rancangan ini belum terintegrasi ke adapter live dan bukan bukti approval resmi. Untuk release nyata, pemilik governance, pemilik proyek, dan pengelola CI harus menyepakati sumber serta perannya sesuai kebijakan organisasi.
+
+1. **Bekukan kandidat dan dokumen.** Kaitkan source commit, digest artifact dan konfigurasi, PRD@hash, Intent@ID/hash, Plan@ID/hash, dan target deployment. Bentuk crosswalk sebagai artifact terpisah setelah kandidat dibangun agar tidak ada siklus hash terhadap commit fixture yang membentuk dirinya sendiri.
+2. **Review dan otorisasi.** Pemilik keputusan yang berwenang meninjau isi serta target crosswalk dan mencatat keputusannya pada sumber keputusan resmi. Decision record harus merujuk hash crosswalk, identitas, mandat, waktu, masa berlaku dan status pencabutan. Agen hanya mengusulkan; hash tidak membuktikan adanya approval.
+3. **Publikasi pin independen.** Pengelola pin yang berbeda dari pembuat kandidat menerbitkan digest crosswalk dan versi policy melalui sumber tepercaya yang dilindungi dari perubahan pipeline kandidat, dengan jejak audit dan kontrol perubahan. Sumber dapat berupa registry keputusan atau konfigurasi CI organisasi yang menyediakan pembatasan akses dan provenance; protected variable saja belum membuktikan pemisahan kewenangan.
+4. **Verifikasi sebelum gate.** Runner yang dapat dipercaya membaca pin dari sumber tersebut dan menghitung hash bytes crosswalk yang digunakan. Periksa kesesuaian kandidat/target/dokumen dan keputusan resmi, mandat, freshness dan revocation. Pin tidak boleh berasal dari file yang baru dibuat job yang sedang dievaluasi. Hilang, mismatch, kedaluwarsa, pencabutan, atau sumber tidak dapat diverifikasi menghasilkan Hold; tidak boleh fallback ke pin yang diklaim kandidat.
+5. **Catat bukti minimum.** Simpan digest yang diharapkan dan aktual, identitas dan revisi sumber pin, referensi keputusan dan mandat, versi policy, commit/digest kandidat, target, waktu, identitas runner dan hasil verifikasi; batasi akses dan retensi sesuai klasifikasi data. Hash menunjukkan byte yang dibaca, bukan validitas semantik atau otorisasi manusia.
+
+Periksa aturan prioritas variabel CI, siapa yang bisa mengubah protected ref, pipeline konfigurasi dan sumber pin, serta apakah orang yang sama dapat mengubah semuanya. Kelayakan rancangan bergantung pada verifikasi pemisahan peran dan sumber resmi; bila belum terbukti, pertahankan Hold untuk keputusan nyata. Untuk fixture sintetis, gunakan sumber pin uji terpisah dan tandai jelas bahwa ia tidak menguji kewenangan manusia atau rantai provenance produksi.

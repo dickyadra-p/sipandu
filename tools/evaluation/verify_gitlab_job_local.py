@@ -401,6 +401,10 @@ def verify(output):
             require(run.returncode == code, f"{name}: expected exit {code}, got {run.returncode}")
             archive = output / f"{name}-artifacts.zip"
             review, ci, files = archive_artifacts(job, checkout, variables, archive)
+            for field, var in (('approval_source_sha256', 'SCAFFOLD_APPROVAL_SOURCE'),
+                               ('authority_source_sha256', 'SCAFFOLD_AUTHORITY_SOURCE')):
+                expected = sha256((checkout / variables[var]).read_bytes()) if variables[var] else None
+                require(ci[field] == expected, f'{name}: {field} does not match observed snapshot')
             require(ci["verdict"] == {0: "Pass", 2: "Hold", 3: "No-Go"}[code], "CI verdict mismatch")
             require(review.get('ci_combined_verdict') == ci['verdict'], 'review and CI verdict mismatch')
             with ZipFile(archive) as check_zip:

@@ -61,6 +61,30 @@ class InventoryContractTest(unittest.TestCase):
         self.assertEqual(data['profiles'],json.loads(json.dumps(CHECKS)))
         self.assertEqual(data['overlays'],json.loads(json.dumps(OVERLAYS)))
 
+    def test_snapshot_hashes_are_recorded_independently_while_held(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root=Path(temp); decision=root/'decision.json'; authority=root/'authority.json'
+            decision.write_text('{"decision":"synthetic"}\n')
+            authority.write_text('{"authority":"synthetic"}\n')
+            def run(name, dec, auth):
+                out=root/name
+                self.assertEqual(ci_review.run_ci(root,'','','','','','',out,
+                    approval_source_path=dec, authority_source_path=auth),2)
+                return json.loads((out/'ci-review.json').read_text())
+            result=run('both','decision.json','authority.json')
+            self.assertEqual(result['approval_source_sha256'],hashlib.sha256(decision.read_bytes()).hexdigest())
+            self.assertEqual(result['authority_source_sha256'],hashlib.sha256(authority.read_bytes()).hexdigest())
+            self.assertEqual(result['approval_source_verdict'],'Hold')
+            result=run('missing','decision.json','missing.json')
+            self.assertEqual(result['approval_source_sha256'],hashlib.sha256(decision.read_bytes()).hexdigest())
+            self.assertIsNone(result['authority_source_sha256'])
+            authority.write_text('{bad json')
+            result=run('malformed','decision.json','authority.json')
+            self.assertIsNone(result['authority_source_sha256'])
+            result=run('outside','../outside.json','decision.json')
+            self.assertIsNone(result['approval_source_sha256'])
+            self.assertEqual(result['authority_source_sha256'],hashlib.sha256(decision.read_bytes()).hexdigest())
+
     def test_missing_inputs_emit_hold_artifacts(self):
         with tempfile.TemporaryDirectory() as temp:
             out=Path(temp)/'out'
