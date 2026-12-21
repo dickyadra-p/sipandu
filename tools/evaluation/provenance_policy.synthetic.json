@@ -1,0 +1,9 @@
+{
+  "schema_version": 1,
+  "mode": "synthetic",
+  "allowed_sources": ["fixture://source/onboarding"],
+  "allowed_builders": ["fixture://builder/local"],
+  "allowed_capture_runners": ["fixture://capture/local"],
+  "allowed_target_observers": ["fixture://observer/local"],
+  "max_age_seconds": 3600
+}

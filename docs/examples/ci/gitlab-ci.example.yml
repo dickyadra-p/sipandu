@@ -19,6 +19,15 @@
         --project "${SCAFFOLD_EVAL_PROJECT:-}" \
         --manifest "${SCAFFOLD_CONSISTENCY_MANIFEST:-}" \
         --inventory "${SCAFFOLD_APPLICABILITY_INVENTORY:-}" \
+        --binding "${SCAFFOLD_CANDIDATE_BINDING:-}" \
+        --assessment "${SCAFFOLD_PROFILE_ASSESSMENT:-}" \
+        --provenance "${SCAFFOLD_PROVENANCE_PACKET:-}" \
+        --expected-provenance-policy-sha256 "${SCAFFOLD_PROVENANCE_POLICY_SHA256:-}" \
+        --approval-source "${SCAFFOLD_APPROVAL_SOURCE:-}" \
+        --authority-source "${SCAFFOLD_AUTHORITY_SOURCE:-}" \
+        --expected-approval-policy-sha256 "${SCAFFOLD_APPROVAL_POLICY_SHA256:-}" \
+        --expected-commit "${CI_COMMIT_SHA:-}" \
+        --expected-catalog-sha256 "${SCAFFOLD_CATALOG_SHA256:-}" \
         --output "out/profile-evaluation/$CI_JOB_ID"
   artifacts:
     when: always
@@ -26,6 +35,10 @@
     paths:
       - out/profile-evaluation/$CI_JOB_ID/ci-review.json
       - out/profile-evaluation/$CI_JOB_ID/applicability-review.json
+      - out/profile-evaluation/$CI_JOB_ID/binding-review.json
+      - out/profile-evaluation/$CI_JOB_ID/profile-assessment-review.json
+      - out/profile-evaluation/$CI_JOB_ID/provenance-review.json
+      - out/profile-evaluation/$CI_JOB_ID/approval-source-review.json
       - out/profile-evaluation/$CI_JOB_ID/REVIEW.md
       - out/profile-evaluation/$CI_JOB_ID/review.json
       - out/profile-evaluation/$CI_JOB_ID/gate-target.json

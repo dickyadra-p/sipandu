@@ -18,6 +18,19 @@
     "CTRL-04",
     "CTRL-05",
     "CTRL-06",
-    "RAG-CACHE"
-  ]
+    "HARNESS-GRADER",
+    "HARNESS-ISOLATION",
+    "HARNESS-REPLAY",
+    "INF-SCHEMA",
+    "INF-TOLERANCE",
+    "INF-VERSION",
+    "RAG-ACCESS",
+    "RAG-CACHE",
+    "RAG-CITATION",
+    "RAG-FALLBACK",
+    "RAG-HOLDOUT",
+    "RAG-INDEX",
+    "RAG-ISOLATION"
+  ],
+  "catalog_sha256": "67189051953d7aa0cdcc3e650df9069fb8729baa4016411dce976422b920f2b5"
 }

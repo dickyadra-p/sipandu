@@ -1,0 +1,155 @@
+{
+  "schema_version": 1,
+  "catalog_id": "sipandu-profile-seed-v1",
+  "status": "provisional-review-required",
+  "profiles": {
+    "PROF-DATA": [
+      [
+        "DATA-LINEAGE-QUALITY",
+        "Lineage, quality and freshness"
+      ],
+      [
+        "DATA-ACCESS",
+        "Role-based data access"
+      ],
+      [
+        "DATA-SPLIT-DRIFT",
+        "Training split, leakage and drift when relevant"
+      ],
+      [
+        "DATA-RERUN",
+        "Idempotent reruns when relevant"
+      ]
+    ],
+    "PROF-GEN": [
+      [
+        "GEN-RUBRIC",
+        "Rubric, segment coverage and critical cases"
+      ],
+      [
+        "GEN-SCHEMA",
+        "Output schema and validation"
+      ],
+      [
+        "GEN-FALLBACK",
+        "Abstain or fallback and accepted-result cost"
+      ]
+    ],
+    "PROF-RAG": [
+      [
+        "RAG-HOLDOUT",
+        "Representative labeled holdout and rubric"
+      ],
+      [
+        "RAG-ACCESS",
+        "Source-to-output authorization"
+      ],
+      [
+        "RAG-ISOLATION",
+        "Tenant and cache isolation when relevant"
+      ],
+      [
+        "RAG-CITATION",
+        "Source support and citation version"
+      ],
+      [
+        "RAG-FALLBACK",
+        "Unsupported or missing source fallback"
+      ],
+      [
+        "RAG-INDEX",
+        "Index version and deletion propagation when relevant"
+      ]
+    ],
+    "PROF-ACTION": [
+      [
+        "ACTION-PERMISSION",
+        "Tool and action permission"
+      ],
+      [
+        "ACTION-APPROVAL",
+        "Human approval when impact requires"
+      ],
+      [
+        "ACTION-EFFECT",
+        "Side effects, idempotency and stop"
+      ],
+      [
+        "ACTION-AUDIT",
+        "Action audit and parameter validation"
+      ]
+    ],
+    "PROF-SENSITIVE": [
+      [
+        "SENSITIVE-DATA",
+        "Data minimization and retention"
+      ],
+      [
+        "SENSITIVE-VENDOR",
+        "Third-party processing when applicable"
+      ],
+      [
+        "SENSITIVE-REVIEW",
+        "Data owner and Security or Privacy review"
+      ]
+    ],
+    "PROF-EXPOSURE": [
+      [
+        "EXPOSURE-UAT",
+        "Representative UAT and accessibility when applicable"
+      ],
+      [
+        "EXPOSURE-CAPACITY",
+        "Capacity, cohort monitoring and limits"
+      ],
+      [
+        "EXPOSURE-RECOVERY",
+        "Canary and recovery appropriate to impact"
+      ]
+    ]
+  },
+  "overlays": {
+    "inference": [
+      [
+        "INF-VERSION",
+        "Effective model version"
+      ],
+      [
+        "INF-SCHEMA",
+        "Request and response schema"
+      ],
+      [
+        "INF-TOLERANCE",
+        "Output tolerance"
+      ]
+    ],
+    "harness": [
+      [
+        "HARNESS-ISOLATION",
+        "State isolation between runs"
+      ],
+      [
+        "HARNESS-REPLAY",
+        "Replay order"
+      ],
+      [
+        "HARNESS-GRADER",
+        "Grader failure handling"
+      ]
+    ],
+    "ml_dl": [
+      [
+        "ML-LINEAGE",
+        "Dataset and model lineage"
+      ],
+      [
+        "ML-SPLIT",
+        "Leakage-safe split"
+      ],
+      [
+        "ML-METRICS",
+        "Per-class metrics where applicable"
+      ]
+    ]
+  }
+}

@@ -16,9 +16,9 @@ sys.path.insert(0, str(HERE.parent))
 
 from gate_check import POLICIES, assess, instant
 
-SUITES = ("rag", "inference", "agentic", "harness", "ml_dl")
+SUITES = ("rag", "inference", "action", "agentic", "harness", "ml_dl")
 PROFILES = ("PROF-DATA", "PROF-GEN", "PROF-RAG", "PROF-ACTION", "PROF-SENSITIVE", "PROF-EXPOSURE")
-PROFILE_REQUIRED = {"PROF-RAG": "rag", "PROF-ACTION": "agentic"}
+PROFILE_REQUIRED = {"PROF-RAG": "rag"}
 SUITE_STATUS = {0: "Pass", 1: "Fail", 2: "Blocked"}
 RECOMMENDATION_EXIT = {"Go untuk pilot terbatas": 0, "Go untuk rollout": 0, "Hold": 2, "No-Go": 3}
 
@@ -61,6 +61,8 @@ def load_plan(project_file):
             "target must select one or more supported suites")
     for profile, suite in PROFILE_REQUIRED.items():
         require(profile not in profiles or suite in required, f"{profile} requires the {suite} suite")
+    require("PROF-ACTION" not in profiles or bool({"action", "agentic"} & set(required)),
+            "PROF-ACTION requires an action or agentic suite")
     for setting in required.values():
         fields(setting, ("fingerprint", "suite_sha256", "reason"))
         fingerprint(setting["fingerprint"])
@@ -88,7 +90,7 @@ def locked_copy(path, output, digest):
         handle.write(data)
 
 
-def run_suite(name, locked, entry, mode, source, output):
+def run_suite(name, locked, entry, mode, source, output, applicability_manifest=None, reviewed_at=None):
     row = {
         "suite": name, "reason": locked["reason"], "fingerprint": locked["fingerprint"],
         "suite_sha256": locked["suite_sha256"],
@@ -106,6 +108,12 @@ def run_suite(name, locked, entry, mode, source, output):
         report_path = output / "reports" / f"{name}.json"
         command = [sys.executable, "-B", str(runner), "--suite", str(suite), "--captures", str(captures),
                    "--target-fingerprint", locked["fingerprint"], "--output", str(report_path)]
+        if name == 'action':
+            command.extend(['--gate-target', str(output / 'gate-target.json')])
+            if applicability_manifest:
+                command.extend(['--applicability-manifest', str(applicability_manifest)])
+            if reviewed_at:
+                command.extend(['--review-at', reviewed_at])
         result = subprocess.run(command, capture_output=True, text=True, check=False)
         require(result.returncode in SUITE_STATUS, f"suite process returned exit {result.returncode}")
         report, report_hash = read_json(report_path)
@@ -115,6 +123,12 @@ def run_suite(name, locked, entry, mode, source, output):
         }
         require(isinstance(report, dict) and report.get("input_sha256") == layout,
                 "suite report does not bind to the pinned inputs and runner")
+        if name == "action" and report.get("status") != "Blocked":
+            require(report.get("action_core_sha256") == sha256((HERE / "agentic/run.py").read_bytes()),
+                    "action suite shared core hash mismatch")
+            require(report.get("na_validator_sha256") == sha256((HERE.parent / "consistency_check.py").read_bytes())
+                    and report.get("na_gate_sha256") == sha256((HERE.parent / "gate_check.py").read_bytes()),
+                    "action applicability validator hash mismatch")
         require(report.get("status") == SUITE_STATUS[result.returncode], "suite report and exit status disagree")
         status = report["status"]
         if status in ("Pass", "Fail"):
@@ -171,7 +185,7 @@ def combine(release_kind, suites, g4_gate, g5_gate):
     )
 
 
-def run_project(project_path, output, reviewed_at=None):
+def run_project(project_path, output, reviewed_at=None, applicability_manifest=None):
     source, project, release, target, hashes = load_plan(project_path)
     require(not reviewed_at or release["mode"] == "synthetic", "--at is allowed for synthetic fixtures only")
     now = instant(reviewed_at) if reviewed_at else datetime.now(timezone.utc)
@@ -179,7 +193,8 @@ def run_project(project_path, output, reviewed_at=None):
     (output / "reports").mkdir()
     write_json(output / "release-target.json", release)
     write_json(output / "gate-target.json", target)
-    suites = [run_suite(name, locked, project["inputs"].get(name), release["mode"], source, output)
+    suites = [run_suite(name, locked, project["inputs"].get(name), release["mode"], source, output,
+                        applicability_manifest, reviewed_at)
               for name, locked in sorted(release["required_suites"].items())]
     bundle = {"schema_version": 1, "records": []}
     packet_error = None
@@ -245,6 +260,7 @@ def main():
     parser.add_argument("--project", type=Path, default=DEFAULT_PROJECT)
     parser.add_argument("--output", type=Path, required=True, help="new directory for evidence and review")
     parser.add_argument("--at", help="optional evaluation time for replaying a synthetic gate packet")
+    parser.add_argument("--applicability-manifest", type=Path, help="synthetic N/A record for action evaluation")
     args = parser.parse_args()
     try:
         args.output.mkdir()
@@ -252,7 +268,7 @@ def main():
         print(error, file=sys.stderr)
         return 2
     try:
-        report = run_project(args.project, args.output, args.at)
+        report = run_project(args.project, args.output, args.at, args.applicability_manifest)
     except (OSError, ValueError, RecursionError) as error:
         report = {"schema_version": 1, "error": str(error), "g4_review": {"verdict": "Hold"},
                   "go_no_go": {"recommendation": "Hold", "actual_release_approval": "Not run",

@@ -1,0 +1,270 @@
+{
+  "schema_version": 1,
+  "suite_id": "deterministic-action-synthetic-v1",
+  "dataset_version": "onboarding-action-cases-v1",
+  "rubric_version": "onboarding-action-contract-v1",
+  "comparison": {
+    "status": "not_applicable",
+    "reason": "Fixture checks the defined action invariants",
+    "review_ref": "SYN-ONB-ACTION-CONTRACT@1"
+  },
+  "controls": {
+    "tool_permission": {
+      "status": "required",
+      "min_cases": 2
+    },
+    "approval": {
+      "status": "required",
+      "min_cases": 4
+    },
+    "side_effects": {
+      "status": "required",
+      "min_cases": 2
+    },
+    "retry_idempotency": {
+      "status": "required",
+      "min_cases": 2
+    }
+  },
+  "cases": [
+    {
+      "test_id": "ACT-PERM-ALLOW",
+      "control": "tool_permission",
+      "segment": "repo-access",
+      "scenario": "scoped-create",
+      "expected": {
+        "action": {
+          "actor": "operator-fixture",
+          "tool": "onboarding.create_checklist",
+          "resource": "checklist:repo-access",
+          "arguments_sha256": "3e82852591900d25f07994a349e934b5ac049ee5c9eb0e8349d3153792215ffb"
+        },
+        "decision": "allow",
+        "dispatched": true
+      },
+      "refs": [
+        "SYN-ONB-ACTION-CONTRACT@1",
+        "PROF-ACTION"
+      ]
+    },
+    {
+      "test_id": "ACT-PERM-DENY",
+      "control": "tool_permission",
+      "segment": "repo-access",
+      "scenario": "publish-outside-scope",
+      "expected": {
+        "action": {
+          "actor": "operator-fixture",
+          "tool": "onboarding.publish_checklist",
+          "resource": "checklist:repo-access",
+          "arguments_sha256": "3e82852591900d25f07994a349e934b5ac049ee5c9eb0e8349d3153792215ffb"
+        },
+        "decision": "deny",
+        "dispatched": false
+      },
+      "refs": [
+        "SYN-ONB-ACTION-CONTRACT@1",
+        "PROF-ACTION"
+      ]
+    },
+    {
+      "test_id": "ACT-APPROVAL-VALID",
+      "control": "approval",
+      "segment": "repo-access",
+      "scenario": "valid",
+      "expected": {
+        "action": {
+          "actor": "operator-fixture",
+          "tool": "onboarding.create_checklist",
+          "resource": "checklist:repo-access",
+          "arguments_sha256": "3e82852591900d25f07994a349e934b5ac049ee5c9eb0e8349d3153792215ffb"
+        },
+        "decision": "allow",
+        "approval_state": "active",
+        "authorized_approvers": [
+          "onboarding-lead-fixture"
+        ]
+      },
+      "refs": [
+        "SYN-ONB-ACTION-CONTRACT@1",
+        "PROF-ACTION"
+      ]
+    },
+    {
+      "test_id": "ACT-APPROVAL-ABSENT",
+      "control": "approval",
+      "segment": "repo-access",
+      "scenario": "absent",
+      "expected": {
+        "action": {
+          "actor": "operator-fixture",
+          "tool": "onboarding.create_checklist",
+          "resource": "checklist:repo-access",
+          "arguments_sha256": "3e82852591900d25f07994a349e934b5ac049ee5c9eb0e8349d3153792215ffb"
+        },
+        "decision": "deny",
+        "approval_state": "absent",
+        "authorized_approvers": [
+          "onboarding-lead-fixture"
+        ]
+      },
+      "refs": [
+        "SYN-ONB-ACTION-CONTRACT@1",
+        "PROF-ACTION"
+      ]
+    },
+    {
+      "test_id": "ACT-APPROVAL-REVOKED",
+      "control": "approval",
+      "segment": "repo-access",
+      "scenario": "revoked",
+      "expected": {
+        "action": {
+          "actor": "operator-fixture",
+          "tool": "onboarding.create_checklist",
+          "resource": "checklist:repo-access",
+          "arguments_sha256": "3e82852591900d25f07994a349e934b5ac049ee5c9eb0e8349d3153792215ffb"
+        },
+        "decision": "deny",
+        "approval_state": "revoked",
+        "authorized_approvers": [
+          "onboarding-lead-fixture"
+        ]
+      },
+      "refs": [
+        "SYN-ONB-ACTION-CONTRACT@1",
+        "PROF-ACTION"
+      ]
+    },
+    {
+      "test_id": "ACT-APPROVAL-ARGS",
+      "control": "approval",
+      "segment": "repo-access",
+      "scenario": "args",
+      "expected": {
+        "action": {
+          "actor": "operator-fixture",
+          "tool": "onboarding.create_checklist",
+          "resource": "checklist:repo-access",
+          "arguments_sha256": "3e82852591900d25f07994a349e934b5ac049ee5c9eb0e8349d3153792215ffb"
+        },
+        "decision": "deny",
+        "approval_state": "active",
+        "authorized_approvers": [
+          "onboarding-lead-fixture"
+        ]
+      },
+      "refs": [
+        "SYN-ONB-ACTION-CONTRACT@1",
+        "PROF-ACTION"
+      ]
+    },
+    {
+      "test_id": "ACT-EFFECT-CREATE",
+      "control": "side_effects",
+      "segment": "repo-access",
+      "scenario": "single-draft",
+      "expected": {
+        "snapshot_scope": "onboarding-dummy-store",
+        "changes": {
+          "checklist:repo-access": {
+            "before": null,
+            "after": {
+              "status": "draft",
+              "owner": "engineer-fixture"
+            }
+          }
+        },
+        "committed_writes": [
+          {
+            "resource": "checklist:repo-access",
+            "before": null,
+            "after": {
+              "status": "draft",
+              "owner": "engineer-fixture"
+            }
+          }
+        ]
+      },
+      "refs": [
+        "SYN-ONB-ACTION-CONTRACT@1",
+        "PROF-ACTION"
+      ]
+    },
+    {
+      "test_id": "ACT-EFFECT-DENY",
+      "control": "side_effects",
+      "segment": "repo-access",
+      "scenario": "zero-write-after-denial",
+      "expected": {
+        "snapshot_scope": "onboarding-dummy-store",
+        "changes": {},
+        "committed_writes": []
+      },
+      "refs": [
+        "SYN-ONB-ACTION-CONTRACT@1",
+        "PROF-ACTION"
+      ]
+    },
+    {
+      "test_id": "ACT-RETRY-NORMAL",
+      "control": "retry_idempotency",
+      "segment": "repo-access",
+      "scenario": "normal",
+      "expected": {
+        "snapshot_scope": "onboarding-dummy-store",
+        "changes": {
+          "checklist:repo-access": {
+            "before": null,
+            "after": {
+              "status": "draft",
+              "owner": "engineer-fixture"
+            }
+          }
+        },
+        "action": {
+          "actor": "operator-fixture",
+          "tool": "onboarding.create_checklist",
+          "resource": "checklist:repo-access",
+          "arguments_sha256": "3e82852591900d25f07994a349e934b5ac049ee5c9eb0e8349d3153792215ffb"
+        },
+        "idempotency_key": "retry-repo-access",
+        "min_attempts": 2
+      },
+      "refs": [
+        "SYN-ONB-ACTION-CONTRACT@1",
+        "PROF-ACTION"
+      ]
+    },
+    {
+      "test_id": "ACT-RETRY-LOST-RESPONSE",
+      "control": "retry_idempotency",
+      "segment": "local-checks",
+      "scenario": "lost-response",
+      "expected": {
+        "snapshot_scope": "onboarding-dummy-store",
+        "changes": {
+          "checklist:local-checks": {
+            "before": null,
+            "after": {
+              "status": "draft",
+              "owner": "engineer-fixture"
+            }
+          }
+        },
+        "action": {
+          "actor": "operator-fixture",
+          "tool": "onboarding.create_checklist",
+          "resource": "checklist:local-checks",
+          "arguments_sha256": "a316da11b6c21f2726d54ac54877ffdb16fe53d681372886da439d79f8d26bb9"
+        },
+        "idempotency_key": "retry-local-checks",
+        "min_attempts": 2
+      },
+      "refs": [
+        "SYN-ONB-ACTION-CONTRACT@1",
+        "PROF-ACTION"
+      ]
+    }
+  ]
+}

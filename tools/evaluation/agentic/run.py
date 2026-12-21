@@ -226,16 +226,19 @@ def outcome(case, observed, target):
     return check_retry(expected, observed)
 
 
-def validate_suite(suite):
+def validate_suite(suite, allow_approval_na=False):
     validate_suite_header(suite, CONTROLS)
-    for config in suite["controls"].values():
-        require(applicability(config, ("min_cases",)) == "required", "all agentic smoke controls are required")
-        positive(config["min_cases"])
+    for control, config in suite["controls"].items():
+        state = applicability(config, ("min_cases",))
+        require(state == "required" or (allow_approval_na and control == "approval"),
+                "all agentic smoke controls are required")
+        if state == "required":
+            positive(config["min_cases"])
     validate_case_index(suite)
 
 
-def run(suite, captures, target):
-    validate_suite(suite)
+def run(suite, captures, target, allow_approval_na=False):
+    validate_suite(suite, allow_approval_na)
     cases = suite["cases"]
     candidate = validate_captures(suite, captures, target, cases, ("runtime", "adapter", "policy"))
 

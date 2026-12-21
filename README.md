@@ -6,6 +6,8 @@ Scaffold untuk tim SiCepat yang membangun atau mengadopsi proyek AI. Repo ini me
 
 ## Mulai di sini
 
+Baru mengenal SiPandu? Baca [panduan penggunaan dan keputusan desain](docs/PANDUAN_SIPANDU.md). Untuk penilaian kesiapan berikutnya, lihat [review katalog dan pemetaan profil](docs/governance/CONTROL_CATALOG_REVIEW.md) serta [rencana verifikasi dan pilot](docs/governance/VERIFICATION_ROADMAP.md).
+
 Jika ingin melihat cara bukti dibuat, jalankan demo chatbot onboarding dari root repo dengan Python 3.9 atau lebih baru. Runner membaca fixture lokal dan menulis hasil evaluasi RAG dalam JSON. [Demo RAG offline](docs/examples/RAG_EVAL_OFFLINE.md)
 
 ```sh
@@ -36,6 +38,16 @@ python3 tools/evaluation/verify_profile_reviews.py --output "$review_dir/profile
 
 Review ini memakai observasi fixture, bukan approval manusia atau evaluasi produk nyata. Pemetaan adalah daftar awal; pilih check berdasarkan perilaku, data, dan dampak proyek, lalu lengkapi dengan pemilik domain.
 
+CI latihan sekarang memeriksa [katalog profil dan binding kandidat](docs/examples/CANDIDATE_BINDING_OFFLINE.md). Hash dan fixture memeriksa konsistensi sintetis; provenance, kelengkapan risiko, dan approval live tetap memerlukan sumber resmi.
+
+Receipt sintetis source → build → capture → pengamatan target juga diperiksa sebelum verdict CI. Receipt dibuat sendiri untuk latihan; belum membuktikan identitas atau asal artefak pada sistem nyata. [Provenance offline](docs/examples/ci/PROVENANCE_OFFLINE.md).
+
+Adapter approval sintetis memeriksa snapshot keputusan serta snapshot identitas dan mandat yang terpisah. Referensi PRD, Intent–Plan, release, dan applicability dalam fixture tidak membuktikan sign-off atau RACI resmi. [Latihan sumber approval](docs/examples/ci/APPROVAL_SOURCE_OFFLINE.md).
+
+CI sintetis juga memerlukan assessment keenam profil dan jenis perilaku aksi yang diikat ke target. `action` memeriksa aksi deterministik; `agentic` memeriksa aksi agent; untuk scope campuran pilih keduanya. Assessment yang tidak lengkap atau bertentangan menghasilkan Hold, tetapi isinya tetap memerlukan validasi sumber dan pemilik domain. [Hasil uji dan contoh](docs/examples/ci/HASIL_PROFILE_ASSESSMENT_LOKAL.md).
+
+Approval untuk seluruh scope suite aksi deterministik dapat diajukan N/A melalui bukti dan konfirmasi HITL; versi yang tersedia hanya memverifikasi struktur fixture sintetis. Agentic tetap menjalankan kontrol approval-nya. [Latihan N/A](docs/examples/ci/ACTION_APPROVAL_NA_OFFLINE.md).
+
 ## Workflow agent dan skill portabel
 
 Mulai, resume, dan koordinasi proyek dengan [workflow agent](docs/governance/AGENT_WORKFLOW.md). Skill repo di `skills/` menyediakan entrypoint untuk [workflow](skills/sipandu-workflow/SKILL.md), [adaptasi dokumen](skills/sipandu-docs/SKILL.md), dan [konsistensi](skills/sipandu-consistency/SKILL.md); ikuti mekanisme discovery atau instalasi host yang dipakai tim. Skill ini melengkapi Context Circuit dan `sicepat-testing`, yang tetap dikelola terpisah.
@@ -63,6 +75,7 @@ Pilih suite berdasarkan perilaku produk yang masuk scope. Gunakan kasus berlabel
 | [RAG](docs/examples/RAG_EVAL_OFFLINE.md) | Holdout, akses dokumen, cache, sitasi, dan fallback |
 | [Inference](docs/examples/INFERENCE_EVAL_OFFLINE.md) | Versi model efektif, schema request/response, dan toleransi output |
 | [Agentic](docs/examples/AGENTIC_EVAL_OFFLINE.md) | Izin tool, approval, efek samping, dan idempotensi retry |
+| Action deterministik | Izin aksi, approval, efek samping, dan retry menggunakan kontrak pemeriksaan bersama; lihat [contoh lokal](docs/examples/ci/HASIL_PROFILE_ASSESSMENT_LOKAL.md). |
 | [Harness](docs/examples/HARNESS_EVAL_OFFLINE.md) | Isolasi state, urutan replay, dan penanganan kegagalan grader |
 | [ML/DL](docs/examples/ML_DL_EVAL_OFFLINE.md) | Lineage, split anti-leakage, dan metrik per kelas |
 
@@ -81,6 +94,8 @@ Bukti wajib yang kurang, kedaluwarsa, atau mengarah ke fingerprint lain menghasi
 BRD, PRD, ERD dan Architecture berada di root `docs/`. Folder fase memuat dokumen teknis lainnya. `docs/governance/` berisi kontrol lintas fase, `docs/prompts/` berisi prompt per target, `docs/examples/` berisi contoh, dan `tools/` berisi runner serta validator.
 
 Latihan onboarding sintetis memperlihatkan alur G1–G5 dan rollback A → B → A. Latihan lengkap memakai fixture Context Circuit yang dipin sebagai input eksternal. Demo suite profil memakai capture lokal. [Walkthrough onboarding](docs/examples/SYNTHETIC_WALKTHROUGH.md) · [Dry run G1–G5](docs/examples/DRY_RUN_OFFLINE.md) · [Contoh PR sampai canary](docs/examples/PR_TO_DEPLOY.md) · [Bukti runner GitLab](docs/examples/ci/official-runner/Hasil-Uji-Runner-GitLab-Resmi-Profile-Eval-301867.md)
+
+[Hasil validasi onboarding dengan adapter approval dan provenance sintetis](docs/examples/HASIL_E2E_ONBOARDING_APPROVAL_PROVENANCE.md) mencatat gap pengikatan PRD–Intent–Plan dan batas capture sebelum uji runner resmi.
 
 ## Template profil proyek
 

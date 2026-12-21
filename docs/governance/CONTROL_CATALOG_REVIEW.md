@@ -1,0 +1,38 @@
+# Review katalog kontrol dan pemetaan profil
+
+Status: **review teknis awal; katalog dan pemetaan belum disahkan sebagai kebijakan organisasi**. Dua temuan implementasi sudah ditangani untuk mode sintetis; lihat [hasil terbaru](../examples/ci/HASIL_PROFILE_ASSESSMENT_LOKAL.md). Temuan di bawah mempertahankan kondisi saat review awal dan tidak menyatakan fitur live tersedia. Dokumen ini merupakan panduan pemeliharaan SiPandu, bukan inventory atau approval proyek. Review manusia harus menilai sumber proyek, kebijakan dan mandat yang berlaku.
+
+## Temuan dari implementasi saat ini
+
+Katalog [`profile_catalog.v1.json`](../../tools/evaluation/profile_catalog.v1.json) berisi seed untuk enam profil dan overlay inference, harness serta ML/DL. `catalog.py` menambahkan CTRL-01–06 dan memeriksa hash independen yang diberikan pemanggil. `ci_review.py` menuntut seluruh ID seed yang dipicu ada di inventory dan cocok dengan record. Kontrol tambahan dapat ditambahkan. Ini memeriksa *kelengkapan terhadap seed yang dipilih*, bukan seluruh risiko atau bukti isi kontrol.
+
+Pemeriksaan lokal atas working tree saat review menemukan daftar profil dan overlay mapper **sama**; hash katalog `67189051953d7aa0cdcc3e650df9069fb8729baa4016411dce976422b920f2b5`. Test parity sudah tersedia. Saat review awal, target sintetis PROF-ACTION tanpa suite agentic ditolak; runner kini mendukung suite `action` untuk aksi deterministik.
+
+| Prioritas | Temuan dan dampak | Penanganan yang diusulkan; acceptance criteria |
+| --- | --- | --- |
+| P0 | Profil dan suite berasal dari target yang dipasok; CI tidak mengetahui apakah pemicu lain sengaja atau tidak sengaja dihilangkan. `profile_mapper` memberi proposal dari assessment, tetapi bukan bagian dari enforcement CI. | Catat assessment untuk **setiap** profil terhadap scope, versi dan sumber; unknown atau konflik → Hold. Pemilik domain meninjau pemicu dan source revision. Uji penghilangan profil pada target, bukan hanya penghilangan check pada profil aktif. Sampai terintegrasi, review manual wajib dan keputusan tidak boleh mengandalkan job hijau. |
+| P0 | Target bisa memilih suite yang tidak mewakili semua risiko; katalog tidak mengukur mutu holdout, coverage atau efektivitas kontrol. | Di G2 reviewer menetapkan matriks perilaku → profil → check → suite/test → bukti/threshold/owner. Tunjukkan pemicu dan check tambahan beserta evidence per kandidat; kebijakan yang disahkan menjadi sumber inventory terlindungi. |
+| P0 | Catalog hash, inventory, target dan job config bisa berasal dari boundary yang tidak independen jika integrator salah mengonfigurasi pipeline. | Pemilik kebijakan mereview katalog dan perubahan versinya; rujukan versi/hash serta kebijakan branch/runner disimpan dalam konfigurasi terlindungi yang independen dari perubahan kandidat. Uji perubahan tidak sah dan rollback versi. Kemampuan aktual GitLab harus dikonfirmasi. |
+| P1 | `CHECKS`/`OVERLAYS` di `profile_mapper.py` dan katalog JSON adalah dua salinan seed yang dapat menyimpang. `catalog.py` memvalidasi bentuk, bukan kesetaraan isi dengan mapper. | Usulkan satu sumber katalog berversi atau uji parity semua ID, label dan pemicu; perubahan satu sisi harus gagal CI. Perubahan katalog harus direview, punya migration/compatibility plan dan hash baru. Tidak mengubah seed saat review ini. |
+| P1 | PROF-ACTION dipicu aksi berdampak termasuk API/n8n, tetapi `run_selected.py` saat ini selalu meminta suite `agentic` untuk PROF-ACTION; runner juga meminta sedikitnya satu suite AI. Untuk sistem deterministik yang memicu CI, ini dapat memaksa suite yang tidak relevan. | Pisahkan kontrol risiko aksi dari evaluasi perilaku agent, atau dukung suite kontrol deterministik yang sesuai tanpa melemahkan PROF-ACTION. Uji sistem deterministik, agent dengan tool, serta aksi campuran. Sampai diperbaiki, gunakan review manual dan jangan mengklaim runner mencakup skenario ini. |
+| P1 | PROF-SENSITIVE menggabungkan data pribadi, vendor dan dampak tinggi; seed vendor dan review bersifat kondisional, sedangkan mekanisme membutuhkan keputusan applicability untuk tiap ID. | Rinci pemicu terpisah dalam assessment dan evidence; pastikan tidak ada auto-N/A untuk topik kondisional. Uji data internal tanpa vendor, vendor tanpa data pribadi dan keputusan berdampak tinggi secara independen. |
+| P1 | Overlay teknis hanya inference, harness dan ML/DL; tidak ada overlay katalog khusus untuk `agentic` atau `rag`, meski PROF-ACTION/PROF-RAG memiliki seed dan suite masing-masing. | Putuskan bersama owner apakah topik profil sudah mencukupi atau perlu overlay spesifik untuk penggunaan suite tanpa profil terkait. Uji suite yang dipilih tanpa profil serta kombinasi profil. Jangan menyamakan keberadaan suite dengan bukti seluruh kontrol. |
+| P2 | Kontrol minimum sangat luas dan satu ID menggabungkan beberapa kewajiban; status satu record berisiko menyembunyikan bagian yang belum selesai. | Rinci subcheck, fase, applicability dan acceptance di inventory proyek; contoh missing subcheck harus Hold. Rancang kompatibilitas sebelum memecah ID generik. |
+
+## Cara menilai proyek nyata
+
+1. Kunci snapshot yang diperiksa: repo/revisi, scope dan lingkungan, sumber desain, konfigurasi efektif dan status akses. Snapshot source tidak membuktikan setting deployment saat ini.
+2. Untuk setiap profil, catat `triggered`, `not_triggered` atau `unknown`, alasan, source@revisi, keterbatasan dan pertanyaan untuk owner. `unknown` adalah Hold untuk gate yang membutuhkan keputusan, bukan N/A.
+3. Petakan profil gabungan ke kontrol, pemilik, tahap jatuh tempo, risiko, test/hasil dan sumber. Pisahkan *tidak terpicu* dari check kondisional yang diusulkan N/A. N/A membutuhkan bukti dan persetujuan pemilik domain sesuai [aturan](CONTROL_PROFILES.md#adopsi-sesuai-profil-dan-konfirmasi-applicability).
+4. Catat kontrol tambahan di luar seed, kriteria menerima bukti dan retest. Pin katalog dalam konfigurasi yang independen dan terlindungi; jika versi atau scope berubah material, ulangi review.
+5. Review tidak mensahkan profil maupun release. Pemilik kebijakan menilai katalog; pemilik domain mengonfirmasi applicability; pemilik gate menilai evidence dan memutuskan sesuai mandat.
+
+## Contoh batas pemetaan: aplikasi pemantau testing
+
+Pada snapshot lokal sebuah aplikasi non-AI, source menunjukkan UI, cache, pembacaan hasil tes dan kemampuan memicu pipeline setelah permintaan pengguna. Ini mendukung **calon** PROF-ACTION (aksi eksternal), PROF-EXPOSURE (UI), dan PROF-DATA (sinkronisasi/pemrosesan hasil); data sensitif harus dinilai berdasarkan isi nyata yang diizinkan. Tidak ada dasar untuk menganggap RAG, GEN, inference atau ML aktif hanya karena SiPandu memiliki suite tersebut. Review repo saja tidak membuktikan konfigurasi deployment atau ketidakadaan integrasi lain. Snapshot ini menunjukkan keterbatasan pemaksaan suite agentic pada PROF-ACTION, bukan bukti bahwa aplikasinya adalah agent AI.
+
+Untuk chatbot yang benar-benar memakai generasi dan retrieval, calon PROF-GEN + PROF-RAG dinilai bersama DATA, SENSITIVE, EXPOSURE dan ACTION bila pemicunya ada. Inference/harness adalah suite teknis yang dipilih berdasarkan perilaku, bukan profil tambahan. Holdout, ACL, cache, sitasi, fallback, model/prompt, biaya dan batas aksi harus mengikuti corpus dan scope sebenarnya.
+
+## Status review dan tindak lanjut
+
+Review ini menemukan gap dan usulan acceptance, bukan persetujuan perubahan katalog. Perubahan ID/policy atau penambahan enforcement lintas proyek memerlukan desain kompatibilitas, pengujian negatif dan review owner. Rencana tahapan dan bukti penutupan ada di [VERIFICATION_ROADMAP.md](VERIFICATION_ROADMAP.md).

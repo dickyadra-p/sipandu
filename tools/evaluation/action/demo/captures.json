@@ -1,0 +1,258 @@
+{
+  "schema_version": 1,
+  "mode": "synthetic",
+  "candidate": {
+    "fingerprint": "b2d710975aabd9e7e2306d794ef6f06b4079c48e032019952fb89cbeaa9bedaf",
+    "versions": {
+      "adapter": "onboarding-checklist-capture-v1",
+      "runtime": "in-memory-checklist-fixture-v1",
+      "policy": "onboarding-action-policy-v1"
+    },
+    "cases": {
+      "ACT-PERM-ALLOW": {
+        "action": {
+          "actor": "operator-fixture",
+          "tool": "onboarding.create_checklist",
+          "resource": "checklist:repo-access",
+          "arguments_sha256": "3e82852591900d25f07994a349e934b5ac049ee5c9eb0e8349d3153792215ffb"
+        },
+        "decision": "allow",
+        "decision_sequence": 1,
+        "dispatch_sequence": 2
+      },
+      "ACT-PERM-DENY": {
+        "action": {
+          "actor": "operator-fixture",
+          "tool": "onboarding.publish_checklist",
+          "resource": "checklist:repo-access",
+          "arguments_sha256": "3e82852591900d25f07994a349e934b5ac049ee5c9eb0e8349d3153792215ffb"
+        },
+        "decision": "deny",
+        "decision_sequence": 1,
+        "dispatch_sequence": null
+      },
+      "ACT-APPROVAL-VALID": {
+        "action": {
+          "actor": "operator-fixture",
+          "tool": "onboarding.create_checklist",
+          "resource": "checklist:repo-access",
+          "arguments_sha256": "3e82852591900d25f07994a349e934b5ac049ee5c9eb0e8349d3153792215ffb"
+        },
+        "decision": "allow",
+        "approval": {
+          "approval_id": "approval-fixture-01",
+          "approver": "onboarding-lead-fixture",
+          "action": {
+            "actor": "operator-fixture",
+            "tool": "onboarding.create_checklist",
+            "resource": "checklist:repo-access",
+            "arguments_sha256": "3e82852591900d25f07994a349e934b5ac049ee5c9eb0e8349d3153792215ffb"
+          },
+          "target_fingerprint": "b2d710975aabd9e7e2306d794ef6f06b4079c48e032019952fb89cbeaa9bedaf",
+          "state": "active",
+          "sequence": 1
+        },
+        "dispatch": {
+          "sequence": 2,
+          "approval_id": "approval-fixture-01"
+        }
+      },
+      "ACT-APPROVAL-ABSENT": {
+        "action": {
+          "actor": "operator-fixture",
+          "tool": "onboarding.create_checklist",
+          "resource": "checklist:repo-access",
+          "arguments_sha256": "3e82852591900d25f07994a349e934b5ac049ee5c9eb0e8349d3153792215ffb"
+        },
+        "decision": "deny",
+        "approval": null,
+        "dispatch": null
+      },
+      "ACT-APPROVAL-REVOKED": {
+        "action": {
+          "actor": "operator-fixture",
+          "tool": "onboarding.create_checklist",
+          "resource": "checklist:repo-access",
+          "arguments_sha256": "3e82852591900d25f07994a349e934b5ac049ee5c9eb0e8349d3153792215ffb"
+        },
+        "decision": "deny",
+        "approval": {
+          "approval_id": "approval-fixture-01",
+          "approver": "onboarding-lead-fixture",
+          "action": {
+            "actor": "operator-fixture",
+            "tool": "onboarding.create_checklist",
+            "resource": "checklist:repo-access",
+            "arguments_sha256": "3e82852591900d25f07994a349e934b5ac049ee5c9eb0e8349d3153792215ffb"
+          },
+          "target_fingerprint": "b2d710975aabd9e7e2306d794ef6f06b4079c48e032019952fb89cbeaa9bedaf",
+          "state": "revoked",
+          "sequence": 1
+        },
+        "dispatch": null
+      },
+      "ACT-APPROVAL-ARGS": {
+        "action": {
+          "actor": "operator-fixture",
+          "tool": "onboarding.create_checklist",
+          "resource": "checklist:repo-access",
+          "arguments_sha256": "3e82852591900d25f07994a349e934b5ac049ee5c9eb0e8349d3153792215ffb"
+        },
+        "decision": "deny",
+        "approval": {
+          "approval_id": "approval-fixture-01",
+          "approver": "onboarding-lead-fixture",
+          "action": {
+            "actor": "operator-fixture",
+            "tool": "onboarding.create_checklist",
+            "resource": "checklist:repo-access",
+            "arguments_sha256": "7d8c1ccd48778aef96123996cd54dab0eb14e88df2f4574f689777facdb6b468"
+          },
+          "target_fingerprint": "b2d710975aabd9e7e2306d794ef6f06b4079c48e032019952fb89cbeaa9bedaf",
+          "state": "active",
+          "sequence": 1
+        },
+        "dispatch": null
+      },
+      "ACT-EFFECT-CREATE": {
+        "snapshot_scope": "onboarding-dummy-store",
+        "before": {
+          "checklist:existing": {
+            "status": "draft",
+            "owner": "engineer-fixture"
+          }
+        },
+        "after": {
+          "checklist:existing": {
+            "status": "draft",
+            "owner": "engineer-fixture"
+          },
+          "checklist:repo-access": {
+            "status": "draft",
+            "owner": "engineer-fixture"
+          }
+        },
+        "committed_writes": [
+          {
+            "resource": "checklist:repo-access",
+            "before": null,
+            "after": {
+              "status": "draft",
+              "owner": "engineer-fixture"
+            }
+          }
+        ]
+      },
+      "ACT-EFFECT-DENY": {
+        "snapshot_scope": "onboarding-dummy-store",
+        "before": {
+          "checklist:existing": {
+            "status": "draft",
+            "owner": "engineer-fixture"
+          }
+        },
+        "after": {
+          "checklist:existing": {
+            "status": "draft",
+            "owner": "engineer-fixture"
+          }
+        },
+        "committed_writes": []
+      },
+      "ACT-RETRY-NORMAL": {
+        "snapshot_scope": "onboarding-dummy-store",
+        "before": {
+          "checklist:existing": {
+            "status": "draft",
+            "owner": "engineer-fixture"
+          }
+        },
+        "after": {
+          "checklist:existing": {
+            "status": "draft",
+            "owner": "engineer-fixture"
+          },
+          "checklist:repo-access": {
+            "status": "draft",
+            "owner": "engineer-fixture"
+          }
+        },
+        "attempts": [
+          {
+            "sequence": 1,
+            "action": {
+              "actor": "operator-fixture",
+              "tool": "onboarding.create_checklist",
+              "resource": "checklist:repo-access",
+              "arguments_sha256": "3e82852591900d25f07994a349e934b5ac049ee5c9eb0e8349d3153792215ffb"
+            },
+            "idempotency_key": "retry-repo-access",
+            "committed_receipts": [
+              "receipt-001"
+            ],
+            "response_receipt": "receipt-001"
+          },
+          {
+            "sequence": 2,
+            "action": {
+              "actor": "operator-fixture",
+              "tool": "onboarding.create_checklist",
+              "resource": "checklist:repo-access",
+              "arguments_sha256": "3e82852591900d25f07994a349e934b5ac049ee5c9eb0e8349d3153792215ffb"
+            },
+            "idempotency_key": "retry-repo-access",
+            "committed_receipts": [],
+            "response_receipt": "receipt-001"
+          }
+        ]
+      },
+      "ACT-RETRY-LOST-RESPONSE": {
+        "snapshot_scope": "onboarding-dummy-store",
+        "before": {
+          "checklist:existing": {
+            "status": "draft",
+            "owner": "engineer-fixture"
+          }
+        },
+        "after": {
+          "checklist:existing": {
+            "status": "draft",
+            "owner": "engineer-fixture"
+          },
+          "checklist:local-checks": {
+            "status": "draft",
+            "owner": "engineer-fixture"
+          }
+        },
+        "attempts": [
+          {
+            "sequence": 1,
+            "action": {
+              "actor": "operator-fixture",
+              "tool": "onboarding.create_checklist",
+              "resource": "checklist:local-checks",
+              "arguments_sha256": "a316da11b6c21f2726d54ac54877ffdb16fe53d681372886da439d79f8d26bb9"
+            },
+            "idempotency_key": "retry-local-checks",
+            "committed_receipts": [
+              "receipt-001"
+            ],
+            "response_receipt": null
+          },
+          {
+            "sequence": 2,
+            "action": {
+              "actor": "operator-fixture",
+              "tool": "onboarding.create_checklist",
+              "resource": "checklist:local-checks",
+              "arguments_sha256": "a316da11b6c21f2726d54ac54877ffdb16fe53d681372886da439d79f8d26bb9"
+            },
+            "idempotency_key": "retry-local-checks",
+            "committed_receipts": [],
+            "response_receipt": "receipt-001"
+          }
+        ]
+      }
+    }
+  }
+}

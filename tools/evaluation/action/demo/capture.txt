@@ -1,0 +1,1 @@
+synthetic deterministic operator action fixture v1

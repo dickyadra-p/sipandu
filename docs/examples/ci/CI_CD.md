@@ -25,21 +25,35 @@ evaluate_profiles:
     SCAFFOLD_EVAL_PROJECT: ci/evaluation/project.json
     SCAFFOLD_CONSISTENCY_MANIFEST: ci/evaluation/consistency.json
     SCAFFOLD_APPLICABILITY_INVENTORY: ci/evaluation/applicability-inventory.json
+    SCAFFOLD_CANDIDATE_BINDING: ci/evaluation/binding.json
+    SCAFFOLD_PROFILE_ASSESSMENT: ci/evaluation/profile-assessment.json
+    SCAFFOLD_PROVENANCE_PACKET: ci/evaluation/provenance.json
+    SCAFFOLD_PROVENANCE_POLICY_SHA256: <sha-policy-sintetis>
+    SCAFFOLD_APPROVAL_SOURCE: ci/evaluation/decisions.json
+    SCAFFOLD_AUTHORITY_SOURCE: ci/evaluation/authority.json
+    SCAFFOLD_APPROVAL_POLICY_SHA256: <sha-policy-approval-sintetis>
+    SCAFFOLD_CATALOG_SHA256: <sha-katalog-dari-konfigurasi-terlindungi>
 ```
 
-Isi ketiga variabel dengan path input yang telah ditinjau. Kunci fingerprint kandidat dan pilihan suite sesuai [kontrak evaluasi profil](../PROJECT_EVAL_OFFLINE.md). `SCAFFOLD_CONSISTENCY_MANIFEST` merujuk requirement, test, report dan record `applicability`; masing-masing N/A harus memuat rujukan evidence dan konfirmasi manusia sesuai [aturan HITL](../../governance/CONTROL_PROFILES.md#adopsi-sesuai-profil-dan-konfirmasi-applicability). `SCAFFOLD_APPLICABILITY_INVENTORY` menyatakan daftar check yang harus ada, termasuk `CTRL-01` sampai `CTRL-06`. Cocokkan daftar dengan seluruh kontrol minimum dan profil yang dipicu, lalu simpan dan lindungi sumber inventory sesuai proses proyek. Jika capture dipasok job sebelumnya, definisikan dependensi serta pengambilan artifact sesuai pipeline proyek.
+Isi path input dan hash katalog yang telah ditinjau; GitLab memasok `CI_COMMIT_SHA` sebagai commit yang diperiksa. Kunci fingerprint kandidat dan pilihan suite sesuai [kontrak evaluasi profil](../PROJECT_EVAL_OFFLINE.md). `SCAFFOLD_CONSISTENCY_MANIFEST` merujuk requirement, test, report dan record `applicability`; masing-masing N/A harus memuat rujukan evidence dan konfirmasi manusia sesuai [aturan HITL](../../governance/CONTROL_PROFILES.md#adopsi-sesuai-profil-dan-konfirmasi-applicability). `SCAFFOLD_APPLICABILITY_INVENTORY` menyatakan daftar check yang harus ada, termasuk `CTRL-01` sampai `CTRL-06`. Cocokkan daftar dengan seluruh kontrol minimum dan profil yang dipicu, lalu simpan dan lindungi sumber inventory sesuai proses proyek. Jika capture dipasok job sebelumnya, definisikan dependensi serta pengambilan artifact sesuai pipeline proyek.
 
-Inventory JSON memakai `schema_version: 1`, `mode`, `target` (project, environment, scope, revision), `active_profiles`, `source_ref`, dan `required_check_ids`. `target`, mode dan daftar profil harus sama dengan manifest kandidat. Daftar ID harus tepat sama dengan record applicability; setiap CTRL minimum perlu berstatus `Applicable`, bukan N/A. Lihat [contoh inventory sintetis](applicability-inventory.synthetic.json) dan fixture yang dihasilkan `verify_gitlab_job_local.py` untuk latihan; untuk penggunaan nyata, rujuk rekaman otoritatif proyek. Inventory yang tidak ada atau tidak cocok menghasilkan Hold.
+Inventory JSON memakai `schema_version: 1`, `mode`, `target` (project, environment, scope, revision), `active_profiles`, `source_ref`, `catalog_sha256`, dan `required_check_ids`. `target`, mode dan daftar profil harus sama dengan manifest kandidat. Daftar ID harus mencakup semua topik katalog yang dipicu profil dan suite serta tepat sama dengan record applicability; setiap CTRL minimum perlu berstatus `Applicable`, bukan N/A. Lihat [contoh inventory sintetis](applicability-inventory.synthetic.json) dan fixture yang dihasilkan `verify_gitlab_job_local.py` untuk latihan; untuk penggunaan nyata, rujuk rekaman otoritatif proyek. Inventory, hash katalog, binding atau commit yang tidak ada atau tidak cocok menghasilkan Hold. [Latihan binding](../CANDIDATE_BINDING_OFFLINE.md).
 
-CI memanggil `ci_review.py` yang menjalankan kedua pemeriksaan walau salah satunya tertahan. **`ci-review.json` dan verdict pada awal `REVIEW.md` adalah hasil gabungan CI**; `review.json` tetap menyimpan hasil runner profil saja dan dapat menyatakan Go untuk fixture walau applicability membuat CI Hold. No-Go yang valid didahulukan atas Hold. `applicability-review.json` menyimpan hasil struktural dan hash manifest/inventory dicatat di `ci-review.json`.
+Assessment CI sintetis memuat `schema_version`, `mode`, target yang sama, `profiles` untuk keenam profil (state, reason, source_refs) dan `action_behavior` (kind, reason, source_refs). Gunakan `assessment.json` yang dihasilkan fixture sebagai contoh; file proposal profile mapper berdiri sendiri belum memenuhi kontrak ini. State unknown, profil hilang, konflik dengan target, target berbeda atau pilihan suite yang tidak cocok menghasilkan Hold. Assessment memakai referensi `fixture://` dan tidak membuktikan kebenaran sumber atau approval manusia. [Detail dan uji](HASIL_PROFILE_ASSESSMENT_LOKAL.md).
+
+CI sintetis juga memerlukan receipt `SCAFFOLD_PROVENANCE_PACKET` dan hash policy sintetis independen; salah satu hilang atau tidak cocok → Hold. Hash policy di contoh hanya latihan pin, bukan bukti bahwa konfigurasi GitLab sesungguhnya terlindungi. [Kontrak provenance dan batas](PROVENANCE_OFFLINE.md).
+
+Snapshot keputusan dan otoritas juga wajib pada job fixture. Adapter memeriksa sumber, identitas, mandat, rentang waktu, pencabutan, revisi dan target terhadap policy sintetis; snapshot yang tidak lengkap atau tidak cocok → Hold. Klaim fixture tidak membuktikan approval manusia pada sumber resmi. [Kontrak dan uji](APPROVAL_SOURCE_OFFLINE.md).
+
+CI memanggil `ci_review.py` untuk assessment, applicability, binding, provenance dan sumber approval sintetis. **`ci-review.json`, verdict pada awal `REVIEW.md`, dan rekomendasi di `review.json` adalah hasil gabungan CI**. Ketidakcocokan provenance menahan atribusi kegagalan ke kandidat: Hold. No-Go pada kandidat dengan binding dan rantai sintetis lengkap didahulukan atas Hold lainnya, termasuk approval yang belum tersedia. Laporan dan hash masing-masing pemeriksaan dicatat di artifact.
 
 | Exit job | Arti |
 | --- | --- |
-| 0 · Pass CI | Kedua pemeriksaan lulus pada fixture sintetis yang lengkap. Persetujuan rilis tetap melalui alur pemilik keputusan. |
+| 0 · Pass CI | Assessment, applicability, binding, provenance, sumber approval sintetis dan suite lulus pada fixture lengkap. Persetujuan rilis tetap melalui alur pemilik keputusan. |
 | 2 · Hold | Bukti wajib belum lengkap, tidak cocok, atau target belum dapat divalidasi. |
 | 3 · No-Go | Bukti yang cocok dengan target menunjukkan kontrol atau nilai yang diwajibkan gagal. |
 
-Hold dan No-Go menghasilkan status job gagal dengan `allow_failure: false`. `artifacts: when: always` menyimpan `ci-review.json`, `applicability-review.json`, `REVIEW.md`, `review.json`, target gabungan, dan `reports/` pada `out/profile-evaluation/$CI_JOB_ID/` saat file tersedia. Contoh menyimpan artifact 14 hari. Sanitisasi isi report sesuai kebijakan proyek. Salinan capture mentah, file input gate, dan manifest replay berada di luar daftar upload.
+Hold dan No-Go menghasilkan status job gagal dengan `allow_failure: false`. `artifacts: when: always` menyimpan `ci-review.json`, `applicability-review.json`, `binding-review.json`, `profile-assessment-review.json`, `provenance-review.json`, `approval-source-review.json`, `REVIEW.md`, `review.json`, target gabungan, dan `reports/` pada `out/profile-evaluation/$CI_JOB_ID/` saat file tersedia. Contoh menyimpan artifact 14 hari. Sanitisasi isi report sesuai kebijakan proyek. Salinan capture mentah, file input gate, snapshot sumber dan manifest replay berada di luar daftar upload.
 
 Untuk mengulang uji lokal atas script yang persis dibaca dari YAML, siapkan Python dan Ruby dengan Psych. Verifier mengeksekusi shell job pada checkout sementara dan membuat arsip lokal dari daftar path artifact.
 
@@ -69,4 +83,4 @@ Pada Kubernetes, rollback revisi Deployment mencakup pod template. Pulihkan vers
 Rujuk [format bukti gate](../../governance/GATE_EVIDENCE.md), [Release Plan](../../deploy/RELEASE_PLAN.md), dan [Runbook](../../deploy/RUNBOOK.md). Jalur di sini memerlukan review serta validasi pada lingkungan proyek sebelum digunakan.
 
 
-Validator memeriksa kesesuaian dengan inventory yang diberikan, bukan menemukan semua kontrol yang seharusnya ada. Nilai `human`, source_ref, dan status `Approved` dalam file tidak membuktikan identitas, kewenangan atau keadaan terkini. Reviewer perlu membandingkan inventory dengan kontrol/pemicu yang berlaku dan memverifikasi bukti serta approval di sumber resmi. Jangan mengisi evidence live melalui fixture atau menyimpulkan izin rilis dari job hijau.
+Validator menegakkan topik seed katalog yang dipicu serta kesesuaian inventory; ia tidak menemukan semua kontrol yang seharusnya ada di luar katalog. Nilai `human`, source_ref, dan status `Approved` dalam file tidak membuktikan identitas, kewenangan atau keadaan terkini. Reviewer perlu membandingkan inventory dengan kontrol/pemicu yang berlaku dan memverifikasi bukti serta approval di sumber resmi. Jangan mengisi evidence live melalui fixture atau menyimpulkan izin rilis dari job hijau.

@@ -49,7 +49,7 @@ class ProfileMapperTest(unittest.TestCase):
     def test_proposal_is_not_accepted_as_ci_inventory(self):
         proposal = profile_mapper.propose(self.target, self.assessment)
         with self.assertRaises(ValueError):
-            ci_review.verify_inventory(proposal, {'applicability': []}, self.target, proposal['target'])
+            ci_review.verify_inventory(proposal, {'applicability': []}, self.target, proposal['target'], '0' * 64)
 
     def test_unknown_suite_fails_closed(self):
         self.target['required_suites']['unrecognized-suite'] = {}

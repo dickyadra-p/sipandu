@@ -29,3 +29,5 @@ Lane `sicepat testing` menjalankan fixture lintas repo pada snapshot SiPandu den
 5. Uji ini tidak membuktikan runner GitLab resmi atau upload artifact di GitLab. Lakukan validasi terotorisasi pada runner resmi sebelum adopsi; data dan approval pada contoh ini sintetis.
 
 Jalankan ulang dengan `python3 tools/evaluation/verify_gitlab_job_local.py --output /lokasi/direktori-baru`. Rincian penggunaan dan kontrak inventory tersedia di [referensi CI](CI_CD.md#job-evaluasi-profil-offline).
+
+Catatan: laporan di atas merekam job sebelumnya. Job terbaru memerlukan katalog dan binding; lihat [latihan binding](../CANDIDATE_BINDING_OFFLINE.md). Hasil runner GitLab resmi untuk perubahan terbaru tetap belum diuji.

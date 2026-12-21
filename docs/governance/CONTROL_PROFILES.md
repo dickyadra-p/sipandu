@@ -49,3 +49,5 @@ Contoh: proyek pencarian memakai corpus dan ACL, tetapi konfigurasi kandidat yan
 Validator konsistensi dapat memeriksa **struktur** rekaman applicability yang secara eksplisit disuplai; ia tidak dapat memastikan daftar check lengkap, kebenaran bukti, otoritas manusia, atau status terbaru sumber. Gate reviewer memverifikasi semua itu pada sistem berwenang. [Contoh lokal](../examples/APPLICABILITY_OFFLINE.md).
 
 [Usulan check berdasarkan profil](../examples/PROFILE_MAPPING_OFFLINE.md) menyediakan bantuan offline yang bersifat proposal; pemicu, kelengkapan dan keputusan tetap direview manusia.
+
+Job CI sintetis menegakkan topik seed yang dipicu profil/suite melalui katalog berversi dengan hash terpin. Katalog ini provisional, belum membuktikan seluruh risiko proyek dan bukan pengganti review domain atau kebijakan resmi. [Kontrak katalog dan binding](../examples/CANDIDATE_BINDING_OFFLINE.md).
