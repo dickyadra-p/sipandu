@@ -103,6 +103,8 @@ Latihan onboarding sintetis memperlihatkan alur G1–G5 dan rollback A → B →
 
 [Review traceability di runner dan batas pin](docs/examples/ci/TRACEABILITY_RUNNER_REVIEW.md) menjelaskan bukti yang sudah diperiksa, kasus yang masih tertunda dan checklist sebelum penerapan pada proyek.
 
+Latihan registry pin sintetis dapat dijalankan secara offline untuk memeriksa pin dan pemisahan peran yang diklaim. [Cara pakai dan batasnya](docs/examples/ci/TRACEABILITY_OFFLINE.md#registry-pin-sintetis-terpisah).
+
 ## Template profil proyek
 
 - Nama proyek, produk, pengguna, dan pemilik proses bisnis — {{isi setelah Discovery}}

@@ -19,6 +19,7 @@ import profile_assessment
 import provenance
 import approval_source
 import traceability
+import pin_registry
 from eval_core import read_json
 from run_selected import sha256, write_json
 
@@ -53,7 +54,7 @@ def run_ci(root, project, manifest, inventory_path, binding_path, expected_commi
            expected_catalog_hash, output, reviewed_at=None, assessment_path='',
            provenance_path='', expected_provenance_policy_sha256='', approval_source_path='',
            authority_source_path='', expected_approval_policy_sha256='', traceability_path='',
-           expected_traceability_sha256=''):
+           expected_traceability_sha256='', pin_registry_path='', expected_pin_registry_sha256='', require_pin_registry=False):
     root = root.resolve()
     if output.exists():
         raise ValueError('output directory must be new')
@@ -64,6 +65,7 @@ def run_ci(root, project, manifest, inventory_path, binding_path, expected_commi
     provenance_review = {'verdict': 'Hold', 'error': 'provenance review not run'}
     approval_review = {'verdict': 'Hold', 'error': 'approval source review not run'}
     trace_review = {'verdict': 'Hold', 'error': 'traceability review not run'}
+    pin_review = {'verdict': 'Not required', 'limitation': 'Legacy synthetic mode; no independently pinned registry'}
     provenance_hash = None
     approval_source_hash = authority_source_hash = None
     # Capture parseable local snapshots independently of gate ordering. A digest
@@ -151,7 +153,19 @@ def run_ci(root, project, manifest, inventory_path, binding_path, expected_commi
                                                expected_provenance_policy_sha256, reviewed_at)
     except (OSError, ValueError, TypeError, KeyError, AttributeError, RecursionError) as error:
         provenance_review = {'verdict': 'Hold', 'error': str(error)}
+    pin_enforced = bool(require_pin_registry or pin_registry_path or expected_pin_registry_sha256)
+    if pin_enforced:
+        try:
+            if binding_review.get('verdict') != 'Ready for review':
+                raise ValueError('binding must be ready before pin registry review')
+            pin_review = pin_registry.verify(root, pin_registry_path, expected_pin_registry_sha256,
+                                             target, binding['candidate_fingerprint'], reviewed_at)
+            expected_traceability_sha256 = pin_review['crosswalk_sha256']
+        except (OSError, ValueError, TypeError, KeyError, AttributeError, RecursionError) as error:
+            pin_review = {'verdict': 'Hold', 'error': str(error)}
     try:
+        if pin_enforced and pin_review.get('verdict') != 'Ready for review':
+            raise ValueError('independent pin registry must be ready before traceability review')
         if binding_review.get('verdict') != 'Ready for review':
             raise ValueError('binding must be ready before traceability review')
         if not traceability_path:raise ValueError('synthetic traceability crosswalk required')
@@ -179,6 +193,7 @@ def run_ci(root, project, manifest, inventory_path, binding_path, expected_commi
     write_json(output / 'provenance-review.json', provenance_review)
     write_json(output / 'approval-source-review.json', approval_review)
     write_json(output / 'traceability-review.json', trace_review)
+    write_json(output / 'pin-registry-review.json', pin_review)
     # A failure can only be attributed to this candidate once binding is verified.
     bound = (binding_review['verdict'] == 'Ready for review'
              and provenance_review['verdict'] == 'Ready for review')
@@ -209,6 +224,9 @@ def run_ci(root, project, manifest, inventory_path, binding_path, expected_commi
                'approval_source_sha256': approval_source_hash, 'authority_source_sha256': authority_source_hash,
                'approval_policy_sha256': expected_approval_policy_sha256 or None,
                'approval_source_report_sha256': sha256((output / 'approval-source-review.json').read_bytes()),
+               'pin_registry_verdict': pin_review['verdict'],
+               'pin_registry_sha256': expected_pin_registry_sha256 or None,
+               'pin_registry_report_sha256': sha256((output / 'pin-registry-review.json').read_bytes()),
                'traceability_verdict':trace_review['verdict'],
                'traceability_sha256':expected_traceability_sha256 or None,
                'traceability_report_sha256':sha256((output / 'traceability-review.json').read_bytes()),
@@ -245,6 +263,9 @@ def main():
     parser.add_argument('--expected-approval-policy-sha256', default='')
     parser.add_argument('--traceability', default='')
     parser.add_argument('--expected-traceability-sha256', default='')
+    parser.add_argument('--pin-registry', default='')
+    parser.add_argument('--expected-pin-registry-sha256', default='')
+    parser.add_argument('--require-pin-registry', action='store_true')
     parser.add_argument('--expected-commit', default='')
     parser.add_argument('--expected-catalog-sha256', default='')
     parser.add_argument('--output', required=True, type=Path)
@@ -255,7 +276,8 @@ def main():
                       args.expected_commit, args.expected_catalog_sha256, args.output, args.at, args.assessment,
                       args.provenance, args.expected_provenance_policy_sha256, args.approval_source,
                       args.authority_source, args.expected_approval_policy_sha256, args.traceability,
-                      args.expected_traceability_sha256)
+                      args.expected_traceability_sha256, args.pin_registry,
+                      args.expected_pin_registry_sha256, args.require_pin_registry)
     except (OSError, ValueError, TypeError) as exc:
         print('CI review Hold:', exc, file=sys.stderr)
         return 2

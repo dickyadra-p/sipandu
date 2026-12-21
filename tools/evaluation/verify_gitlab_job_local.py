@@ -92,7 +92,7 @@ EXPECTED = {
     "no-go-trace-missing": (3, "No-Go", "No-Go"),
 }
 ARTIFACTS = (
-    "ci-review.json", "applicability-review.json", "binding-review.json", "profile-assessment-review.json", "provenance-review.json", "approval-source-review.json", "traceability-review.json", "REVIEW.md", "review.json", "gate-target.json", "release-target.json", "reports/",
+    "ci-review.json", "applicability-review.json", "binding-review.json", "profile-assessment-review.json", "provenance-review.json", "approval-source-review.json", "traceability-review.json", "pin-registry-review.json", "REVIEW.md", "review.json", "gate-target.json", "release-target.json", "reports/",
 )
 
 
@@ -325,6 +325,7 @@ def archive_artifacts(job, checkout, variables, destination):
         require(ci["provenance_report_sha256"] == sha256(archive.read(f"{prefix}/provenance-review.json")), "provenance report hash mismatch")
         require(ci["approval_source_report_sha256"] == sha256(archive.read(f"{prefix}/approval-source-review.json")), "approval report hash mismatch")
         require(ci["traceability_report_sha256"] == sha256(archive.read(f"{prefix}/traceability-review.json")), "traceability report hash mismatch")
+        require(ci["pin_registry_report_sha256"] == sha256(archive.read(f"{prefix}/pin-registry-review.json")), "pin registry report hash mismatch")
     return review, ci, names
 
 

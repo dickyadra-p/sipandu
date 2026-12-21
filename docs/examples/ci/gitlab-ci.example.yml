@@ -15,6 +15,12 @@
         ''|*[!0-9]*) echo "CI_JOB_ID must be numeric" >&2; exit 2 ;;
       esac
       mkdir -p out/profile-evaluation
+      set --
+      case "${SCAFFOLD_REQUIRE_PIN_REGISTRY:-0}" in
+        0) ;;
+        1) set -- --require-pin-registry ;;
+        *) echo "Invalid pin registry mode" >&2; exit 2 ;;
+      esac
       python3 -B tools/evaluation/ci_review.py \
         --project "${SCAFFOLD_EVAL_PROJECT:-}" \
         --manifest "${SCAFFOLD_CONSISTENCY_MANIFEST:-}" \
@@ -28,7 +34,10 @@
         --expected-approval-policy-sha256 "${SCAFFOLD_APPROVAL_POLICY_SHA256:-}" \
         --traceability "${SCAFFOLD_TRACEABILITY:-}" \
         --expected-traceability-sha256 "${SCAFFOLD_TRACEABILITY_SHA256:-}" \
-        --expected-commit "${CI_COMMIT_SHA:-}" \
+        --pin-registry "${SCAFFOLD_PIN_REGISTRY:-}" \
+        --expected-pin-registry-sha256 "${SCAFFOLD_PIN_REGISTRY_SHA256:-}" \
+        "$@" \
+        --expected-commit "${SCAFFOLD_EXPECTED_CANDIDATE_COMMIT:-${CI_COMMIT_SHA:-}}" \
         --expected-catalog-sha256 "${SCAFFOLD_CATALOG_SHA256:-}" \
         --output "out/profile-evaluation/$CI_JOB_ID"
   artifacts:
@@ -42,6 +51,7 @@
       - out/profile-evaluation/$CI_JOB_ID/provenance-review.json
       - out/profile-evaluation/$CI_JOB_ID/approval-source-review.json
       - out/profile-evaluation/$CI_JOB_ID/traceability-review.json
+      - out/profile-evaluation/$CI_JOB_ID/pin-registry-review.json
       - out/profile-evaluation/$CI_JOB_ID/REVIEW.md
       - out/profile-evaluation/$CI_JOB_ID/review.json
       - out/profile-evaluation/$CI_JOB_ID/gate-target.json
