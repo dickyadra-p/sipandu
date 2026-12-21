@@ -37,7 +37,7 @@
         --pin-registry "${SCAFFOLD_PIN_REGISTRY:-}" \
         --expected-pin-registry-sha256 "${SCAFFOLD_PIN_REGISTRY_SHA256:-}" \
         "$@" \
-        --expected-commit "${SCAFFOLD_EXPECTED_CANDIDATE_COMMIT:-${CI_COMMIT_SHA:-}}" \
+        --expected-commit "${CI_COMMIT_SHA:-}" \
         --expected-catalog-sha256 "${SCAFFOLD_CATALOG_SHA256:-}" \
         --output "out/profile-evaluation/$CI_JOB_ID"
   artifacts:
