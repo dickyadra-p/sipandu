@@ -5,14 +5,64 @@
   "authority_source": "fixture://authority-source",
   "max_snapshot_age_seconds": 300,
   "gate_decisions": {
-    "business-release": {"roles": ["business-owner"], "status": "Approved", "subject": "fixture://candidate@v1"},
-    "technical-release": {"roles": ["technical-lead"], "status": "Approved", "subject": "fixture://candidate@v1"},
-    "operator-authorization": {"roles": ["release-owner"], "status": "Approved", "subject": "fixture://candidate@v1"},
-    "prd-business-signoff": {"roles": ["business-owner"], "status": "Approved", "subject": "fixture://prd@v1"},
-    "prd-it-signoff": {"roles": ["it-approver"], "status": "Approved", "subject": "fixture://prd@v1"},
-    "intent-approval": {"roles": ["outcome-owner"], "status": "Approved", "subject": "fixture://intent@v1"},
-    "planning-request": {"roles": ["planning-authority"], "status": "Requested", "subject": "fixture://intent@v1"},
-    "execute-request": {"roles": ["execution-authority"], "status": "Requested", "subject": "fixture://plan@v1"}
+    "business-release": {
+      "roles": [
+        "business-owner"
+      ],
+      "status": "Approved",
+      "subject_kind": "candidate"
+    },
+    "technical-release": {
+      "roles": [
+        "technical-lead"
+      ],
+      "status": "Approved",
+      "subject_kind": "candidate"
+    },
+    "operator-authorization": {
+      "roles": [
+        "release-owner"
+      ],
+      "status": "Approved",
+      "subject_kind": "candidate"
+    },
+    "prd-business-signoff": {
+      "roles": [
+        "business-owner"
+      ],
+      "status": "Approved",
+      "subject_kind": "prd"
+    },
+    "prd-it-signoff": {
+      "roles": [
+        "it-approver"
+      ],
+      "status": "Approved",
+      "subject_kind": "prd"
+    },
+    "intent-approval": {
+      "roles": [
+        "outcome-owner"
+      ],
+      "status": "Approved",
+      "subject_kind": "intent"
+    },
+    "planning-request": {
+      "roles": [
+        "planning-authority"
+      ],
+      "status": "Requested",
+      "subject_kind": "intent"
+    },
+    "execute-request": {
+      "roles": [
+        "execution-authority"
+      ],
+      "status": "Requested",
+      "subject_kind": "plan"
+    }
   },
-  "applicability_roles": ["domain-owner"]
+  "applicability_roles": [
+    "domain-owner"
+  ]
 }

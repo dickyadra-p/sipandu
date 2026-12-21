@@ -38,7 +38,8 @@ class ActionNaTest(unittest.TestCase):
             expected_provenance_policy_sha256=prov['policy_sha256'],
             approval_source_path=decision.relative_to(self.root).as_posix(),
             authority_source_path=authority.relative_to(self.root).as_posix(),
-            expected_approval_policy_sha256=approvals['policy_sha256'])
+            expected_approval_policy_sha256=approvals['policy_sha256'],
+            traceability_path=approvals['traceability'],expected_traceability_sha256=approvals['traceability_sha256'])
         report=json.loads((self.root/label/'ci-review.json').read_text())
         return exit_code,report
 

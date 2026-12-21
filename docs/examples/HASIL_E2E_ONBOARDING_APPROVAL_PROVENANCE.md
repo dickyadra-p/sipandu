@@ -1,5 +1,7 @@
 # Validasi lokal: onboarding, approval dan provenance sintetis
 
+Catatan tindak lanjut: gap traceability yang dicatat pada hasil historis ini telah ditangani untuk fixture lokal; lihat [latihan dan batas terbaru](ci/TRACEABILITY_OFFLINE.md). Sumber dan approval resmi tetap belum diverifikasi.
+
 Latihan ini menggunakan **contoh sintetis**, bukan proyek produksi, PRD resmi, approval manusia, runner GitLab resmi atau staging AWS. Tujuannya memeriksa hubungan dan batas bukti sebelum uji lebih lanjut. Tidak ada perubahan ClickUp atau deployment.
 
 ## Hasil dan bukti

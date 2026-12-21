@@ -32,6 +32,8 @@ evaluate_profiles:
     SCAFFOLD_APPROVAL_SOURCE: ci/evaluation/decisions.json
     SCAFFOLD_AUTHORITY_SOURCE: ci/evaluation/authority.json
     SCAFFOLD_APPROVAL_POLICY_SHA256: <sha-policy-approval-sintetis>
+    SCAFFOLD_TRACEABILITY: ci/evaluation/traceability.json
+    SCAFFOLD_TRACEABILITY_SHA256: <sha-crosswalk-dari-input-independen>
     SCAFFOLD_CATALOG_SHA256: <sha-katalog-dari-konfigurasi-terlindungi>
 ```
 
@@ -45,6 +47,8 @@ CI sintetis juga memerlukan receipt `SCAFFOLD_PROVENANCE_PACKET` dan hash policy
 
 Snapshot keputusan dan otoritas juga wajib pada job fixture. Adapter memeriksa sumber, identitas, mandat, rentang waktu, pencabutan, revisi dan target terhadap policy sintetis; snapshot yang tidak lengkap atau tidak cocok → Hold. Klaim fixture tidak membuktikan approval manusia pada sumber resmi. [Kontrak dan uji](APPROVAL_SOURCE_OFFLINE.md).
 
+Crosswalk PRD → approved Intent → Plan dan hash-nya disediakan terpisah dari snapshot keputusan. CI memeriksa byte PRD, snapshot Intent yang disetujui, Intent saat ini, Plan, ID serta hubungan hash. Traceability yang hilang atau berbeda menahan adapter approval. Hash input latihan bukan jaminan sumbernya independen atau terlindungi. [Latihan traceability](TRACEABILITY_OFFLINE.md).
+
 CI memanggil `ci_review.py` untuk assessment, applicability, binding, provenance dan sumber approval sintetis. **`ci-review.json`, verdict pada awal `REVIEW.md`, dan rekomendasi di `review.json` adalah hasil gabungan CI**. Ketidakcocokan provenance menahan atribusi kegagalan ke kandidat: Hold. No-Go pada kandidat dengan binding dan rantai sintetis lengkap didahulukan atas Hold lainnya, termasuk approval yang belum tersedia. Laporan dan hash masing-masing pemeriksaan dicatat di artifact.
 
 | Exit job | Arti |
@@ -53,7 +57,7 @@ CI memanggil `ci_review.py` untuk assessment, applicability, binding, provenance
 | 2 · Hold | Bukti wajib belum lengkap, tidak cocok, atau target belum dapat divalidasi. |
 | 3 · No-Go | Bukti yang cocok dengan target menunjukkan kontrol atau nilai yang diwajibkan gagal. |
 
-Hold dan No-Go menghasilkan status job gagal dengan `allow_failure: false`. `artifacts: when: always` menyimpan `ci-review.json`, `applicability-review.json`, `binding-review.json`, `profile-assessment-review.json`, `provenance-review.json`, `approval-source-review.json`, `REVIEW.md`, `review.json`, target gabungan, dan `reports/` pada `out/profile-evaluation/$CI_JOB_ID/` saat file tersedia. Contoh menyimpan artifact 14 hari. Sanitisasi isi report sesuai kebijakan proyek. Salinan capture mentah, file input gate, snapshot sumber dan manifest replay berada di luar daftar upload.
+Hold dan No-Go menghasilkan status job gagal dengan `allow_failure: false`. `artifacts: when: always` menyimpan `ci-review.json`, `applicability-review.json`, `binding-review.json`, `profile-assessment-review.json`, `provenance-review.json`, `approval-source-review.json`, `traceability-review.json`, `REVIEW.md`, `review.json`, target gabungan, dan `reports/` pada `out/profile-evaluation/$CI_JOB_ID/` saat file tersedia. Contoh menyimpan artifact 14 hari. Sanitisasi isi report sesuai kebijakan proyek. Salinan capture mentah, file input gate, snapshot sumber dan manifest replay berada di luar daftar upload.
 
 Untuk mengulang uji lokal atas script yang persis dibaca dari YAML, siapkan Python dan Ruby dengan Psych. Verifier mengeksekusi shell job pada checkout sementara dan membuat arsip lokal dari daftar path artifact.
 

@@ -29,6 +29,7 @@ python3 tools/evaluation/synthetic_approval_source.py --root . \
 catalog_hash="$(shasum -a 256 tools/evaluation/profile_catalog.v1.json | cut -d ' ' -f 1)"
 provenance_policy_hash="$(shasum -a 256 tools/evaluation/provenance_policy.synthetic.json | cut -d ' ' -f 1)"
 approval_policy_hash="$(shasum -a 256 tools/evaluation/approval_policy.synthetic.json | cut -d ' ' -f 1)"
+trace_hash="$(shasum -a 256 out/action-na-fixture/decisions-traceability.json | cut -d ' ' -f 1)"
 python3 tools/evaluation/ci_review.py \
   --project out/action-na-fixture/project.json --manifest out/action-na-fixture/manifest.json \
   --inventory out/action-na-fixture/inventory.json --binding out/action-na-fixture/binding.json \
@@ -37,6 +38,7 @@ python3 tools/evaluation/ci_review.py \
   --expected-provenance-policy-sha256 "$provenance_policy_hash" \
   --approval-source out/action-na-fixture/decisions.json --authority-source out/action-na-fixture/authority.json \
   --expected-approval-policy-sha256 "$approval_policy_hash" \
+  --traceability out/action-na-fixture/decisions-traceability.json --expected-traceability-sha256 "$trace_hash" \
   --expected-catalog-sha256 "$catalog_hash" --output out/action-na-review
 ```
 

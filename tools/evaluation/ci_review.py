@@ -18,6 +18,7 @@ import gate_check
 import profile_assessment
 import provenance
 import approval_source
+import traceability
 from eval_core import read_json
 from run_selected import sha256, write_json
 
@@ -51,7 +52,8 @@ def verify_inventory(inventory, manifest, release, target, expected_catalog_hash
 def run_ci(root, project, manifest, inventory_path, binding_path, expected_commit,
            expected_catalog_hash, output, reviewed_at=None, assessment_path='',
            provenance_path='', expected_provenance_policy_sha256='', approval_source_path='',
-           authority_source_path='', expected_approval_policy_sha256=''):
+           authority_source_path='', expected_approval_policy_sha256='', traceability_path='',
+           expected_traceability_sha256=''):
     root = root.resolve()
     if output.exists():
         raise ValueError('output directory must be new')
@@ -61,6 +63,7 @@ def run_ci(root, project, manifest, inventory_path, binding_path, expected_commi
     profile_review = {'verdict': 'Hold', 'error': 'profile assessment not run'}
     provenance_review = {'verdict': 'Hold', 'error': 'provenance review not run'}
     approval_review = {'verdict': 'Hold', 'error': 'approval source review not run'}
+    trace_review = {'verdict': 'Hold', 'error': 'traceability review not run'}
     provenance_hash = None
     approval_source_hash = authority_source_hash = None
     assessment_hash = None
@@ -137,13 +140,22 @@ def run_ci(root, project, manifest, inventory_path, binding_path, expected_commi
         provenance_review = {'verdict': 'Hold', 'error': str(error)}
     try:
         if binding_review.get('verdict') != 'Ready for review':
+            raise ValueError('binding must be ready before traceability review')
+        if not traceability_path:raise ValueError('synthetic traceability crosswalk required')
+        trace_review=traceability.verify(root,traceability_path,expected_traceability_sha256,target,binding['candidate_fingerprint'])
+    except (OSError, ValueError, TypeError, KeyError, AttributeError, RecursionError) as error:
+        trace_review={'verdict':'Hold','error':str(error)}
+    try:
+        if binding_review.get('verdict') != 'Ready for review':
             raise ValueError('binding must be ready before approval source review')
+        if trace_review.get('verdict') != 'Ready for review':
+            raise ValueError('traceability must be ready before approval source review')
         if not approval_source_path or not authority_source_path:
             raise ValueError('synthetic approval and authority snapshots required')
         decisions, approval_source_hash = read_json(consistency_check.local_file(root, approval_source_path))
         authority, authority_source_hash = read_json(consistency_check.local_file(root, authority_source_path))
         approval_review = approval_source.verify(decisions, authority, doc, target, binding['candidate_fingerprint'],
-                                                 expected_approval_policy_sha256, reviewed_at)
+                                                 expected_approval_policy_sha256, trace_review['subjects'], reviewed_at)
     except (OSError, ValueError, TypeError, KeyError, AttributeError, RecursionError) as error:
         approval_review = {'verdict': 'Hold', 'error': str(error)}
     write_json(output / 'applicability-review.json', applicability)
@@ -151,6 +163,7 @@ def run_ci(root, project, manifest, inventory_path, binding_path, expected_commi
     write_json(output / 'profile-assessment-review.json', profile_review)
     write_json(output / 'provenance-review.json', provenance_review)
     write_json(output / 'approval-source-review.json', approval_review)
+    write_json(output / 'traceability-review.json', trace_review)
     # A failure can only be attributed to this candidate once binding is verified.
     bound = (binding_review['verdict'] == 'Ready for review'
              and provenance_review['verdict'] == 'Ready for review')
@@ -181,6 +194,9 @@ def run_ci(root, project, manifest, inventory_path, binding_path, expected_commi
                'approval_source_sha256': approval_source_hash, 'authority_source_sha256': authority_source_hash,
                'approval_policy_sha256': expected_approval_policy_sha256 or None,
                'approval_source_report_sha256': sha256((output / 'approval-source-review.json').read_bytes()),
+               'traceability_verdict':trace_review['verdict'],
+               'traceability_sha256':expected_traceability_sha256 or None,
+               'traceability_report_sha256':sha256((output / 'traceability-review.json').read_bytes()),
                'profile_assessment_sha256': assessment_hash,
                'profile_assessment_report_sha256': sha256((output / 'profile-assessment-review.json').read_bytes()),
                'catalog_sha256': expected_catalog_hash or None,
@@ -195,7 +211,7 @@ def run_ci(root, project, manifest, inventory_path, binding_path, expected_commi
                'limitation': 'Synthetic structural review only; verify catalog completeness, provenance, candidate execution and human authority independently.'}
     write_json(output / 'ci-review.json', summary)
     review_path = output / 'REVIEW.md'
-    review_path.write_text(f'# Review CI gabungan\n\n**{verdict}** · Profil: {profile_review["verdict"]} · Applicability: {applicability["verdict"]} · Binding: {binding_review["verdict"]} · Provenance: {provenance_review["verdict"]} · Approval: {approval_review["verdict"]}.\n\nLihat ci-review.json dan review.json untuk detail. Approval rilis aktual Not run.\n', encoding='utf-8')
+    review_path.write_text(f'# Review CI gabungan\n\n**{verdict}** · Profil: {profile_review["verdict"]} · Applicability: {applicability["verdict"]} · Binding: {binding_review["verdict"]} · Provenance: {provenance_review["verdict"]} · Traceability: {trace_review["verdict"]} · Approval: {approval_review["verdict"]}.\n\nLihat ci-review.json dan review.json untuk detail. Approval rilis aktual Not run.\n', encoding='utf-8')
     return {'Pass': 0, 'Hold': 2, 'No-Go': 3}[verdict]
 
 
@@ -212,6 +228,8 @@ def main():
     parser.add_argument('--approval-source', default='')
     parser.add_argument('--authority-source', default='')
     parser.add_argument('--expected-approval-policy-sha256', default='')
+    parser.add_argument('--traceability', default='')
+    parser.add_argument('--expected-traceability-sha256', default='')
     parser.add_argument('--expected-commit', default='')
     parser.add_argument('--expected-catalog-sha256', default='')
     parser.add_argument('--output', required=True, type=Path)
@@ -221,7 +239,8 @@ def main():
         return run_ci(args.root, args.project, args.manifest, args.inventory, args.binding,
                       args.expected_commit, args.expected_catalog_sha256, args.output, args.at, args.assessment,
                       args.provenance, args.expected_provenance_policy_sha256, args.approval_source,
-                      args.authority_source, args.expected_approval_policy_sha256)
+                      args.authority_source, args.expected_approval_policy_sha256, args.traceability,
+                      args.expected_traceability_sha256)
     except (OSError, ValueError, TypeError) as exc:
         print('CI review Hold:', exc, file=sys.stderr)
         return 2

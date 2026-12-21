@@ -11,7 +11,7 @@ from gate_check import instant
 POLICY_PATH = Path(__file__).with_name('approval_policy.synthetic.json')
 
 
-def verify(decisions, authority, manifest, target, candidate, expected_policy_sha256, reviewed_at=None):
+def verify(decisions, authority, manifest, target, candidate, expected_policy_sha256, subjects, reviewed_at=None):
     policy, policy_hash = read_json(POLICY_PATH)
     if not isinstance(expected_policy_sha256,str) or not re.fullmatch(r'[a-f0-9]{64}',expected_policy_sha256) or expected_policy_sha256 != policy_hash:
         raise ValueError('independent synthetic approval policy hash mismatch')
@@ -19,6 +19,10 @@ def verify(decisions, authority, manifest, target, candidate, expected_policy_sh
         raise ValueError('unsupported approval policy')
     if not isinstance(target,dict) or not isinstance(candidate,str) or not re.fullmatch(r'[a-f0-9]{64}',candidate):
         raise ValueError('target and candidate fingerprint required')
+    if not isinstance(subjects,dict) or set(subjects)!={'prd','intent','plan','candidate'} or any(not isinstance(v,str) or not v.startswith('fixture://') for v in subjects.values()):
+        raise ValueError('independently validated traceability subjects required')
+    if subjects['candidate']!='fixture://candidate/sha256:'+candidate:
+        raise ValueError('traceability candidate mismatch')
     now=instant(reviewed_at) if reviewed_at else datetime.now(timezone.utc)
     age=policy.get('max_snapshot_age_seconds')
     if type(age) is not int or age<=0:raise ValueError('invalid snapshot freshness policy')
@@ -37,10 +41,10 @@ def verify(decisions, authority, manifest, target, candidate, expected_policy_sh
     required=policy.get('gate_decisions'); na_roles=policy.get('applicability_roles')
     if not isinstance(required,dict) or not required or not isinstance(na_roles,list) or not na_roles:
         raise ValueError('invalid decision policy')
-    if any(not isinstance(v,dict) or v.get('status') not in ('Approved','Requested') or not isinstance(v.get('subject'),str)
-           or not v['subject'].startswith('fixture://') for v in required.values()):
+    if any(not isinstance(v,dict) or v.get('status') not in ('Approved','Requested') or v.get('subject_kind') not in subjects
+           for v in required.values()):
         raise ValueError('invalid gate decision policy')
-    required={k:{'roles':v.get('roles'),'status':v['status'],'subject':v['subject'],'record':None} for k,v in required.items()}
+    required={k:{'roles':v.get('roles'),'status':v['status'],'subject':subjects[v['subject_kind']],'record':None} for k,v in required.items()}
     for record in manifest['applicability']:
         if not isinstance(record,dict):raise ValueError('invalid applicability record')
         if record.get('status')=='N/A':

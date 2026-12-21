@@ -80,9 +80,19 @@ EXPECTED = {
     "approval-events-ambiguous": (2, "Hold", "Hold"),
     "approval-policy-mismatch": (2, "Hold", "Hold"),
     "no-go-approval-missing": (3, "No-Go", "No-Go"),
+    "trace-prd-bytes-mismatch": (2, "Hold", "Hold"),
+    "trace-intent-bytes-mismatch": (2, "Hold", "Hold"),
+    "trace-plan-bytes-mismatch": (2, "Hold", "Hold"),
+    "trace-current-intent-bytes-mismatch": (2, "Hold", "Hold"),
+    "trace-prd-decision-mismatch": (2, "Hold", "Hold"),
+    "trace-intent-decision-mismatch": (2, "Hold", "Hold"),
+    "trace-plan-decision-mismatch": (2, "Hold", "Hold"),
+    "trace-crosswalk-hash-mismatch": (2, "Hold", "Hold"),
+    "trace-missing": (2, "Hold", "Hold"),
+    "no-go-trace-missing": (3, "No-Go", "No-Go"),
 }
 ARTIFACTS = (
-    "ci-review.json", "applicability-review.json", "binding-review.json", "profile-assessment-review.json", "provenance-review.json", "approval-source-review.json", "REVIEW.md", "review.json", "gate-target.json", "release-target.json", "reports/",
+    "ci-review.json", "applicability-review.json", "binding-review.json", "profile-assessment-review.json", "provenance-review.json", "approval-source-review.json", "traceability-review.json", "REVIEW.md", "review.json", "gate-target.json", "release-target.json", "reports/",
 )
 
 
@@ -232,6 +242,11 @@ def plans(checkout):
                  'approval-decision-target-mismatch','approval-decision-candidate-mismatch','approval-events-ambiguous','approval-policy-mismatch'):
         cases[name]=(passed,good,inventory_path,binding_path)
     cases['no-go-approval-missing']=(no_go,good,inventory_path,binding_fail)
+    for name in ('trace-prd-bytes-mismatch','trace-intent-bytes-mismatch','trace-plan-bytes-mismatch','trace-current-intent-bytes-mismatch',
+                 'trace-prd-decision-mismatch','trace-intent-decision-mismatch','trace-plan-decision-mismatch',
+                 'trace-crosswalk-hash-mismatch','trace-missing'):
+        cases[name]=(passed,good,inventory_path,binding_path)
+    cases['no-go-trace-missing']=(no_go,good,inventory_path,binding_fail)
     for kind in ('deterministic', 'agentic', 'mixed'):
         action_dir = variants / ('action-' + kind)
         subprocess.run(['python3', '-B', str(checkout/'tools/evaluation/prepare_bound_fixture.py'),
@@ -309,6 +324,7 @@ def archive_artifacts(job, checkout, variables, destination):
         require(ci["profile_assessment_report_sha256"] == sha256(archive.read(f"{prefix}/profile-assessment-review.json")), "assessment report hash mismatch")
         require(ci["provenance_report_sha256"] == sha256(archive.read(f"{prefix}/provenance-review.json")), "provenance report hash mismatch")
         require(ci["approval_source_report_sha256"] == sha256(archive.read(f"{prefix}/approval-source-review.json")), "approval report hash mismatch")
+        require(ci["traceability_report_sha256"] == sha256(archive.read(f"{prefix}/traceability-review.json")), "traceability report hash mismatch")
     return review, ci, names
 
 
@@ -333,6 +349,15 @@ def verify(output):
                 manifest_source=projects['pass'][1]
             approval_meta=synthetic_approval_source.prepare(checkout,binding_source,manifest_source,decision_path,authority_path)
             decisions,_=read_json(decision_path);authority,_=read_json(authority_path)
+            if name=='trace-current-intent-bytes-mismatch':
+                crosswalk,_=read_json(checkout/approval_meta['traceability'])
+                with (checkout/crosswalk['current_intent']['path']).open('a') as document:document.write('\nchanged\n')
+            for label,key in [('prd','prd-business-signoff'),('intent','intent-approval'),('plan','execute-request')]:
+                if name=='trace-'+label+'-decision-mismatch':
+                    next(e for e in decisions['events'] if e['decision_key']==key)['subject']='fixture://wrong-subject'
+                if name=='trace-'+label+'-bytes-mismatch':
+                    crosswalk,_=read_json(checkout/approval_meta['traceability'])
+                    with (checkout/crosswalk[label]['path']).open('a') as document:document.write('\nchanged\n')
             if name=='approval-source-incomplete':decisions['fetch_status']='partial'
             if name=='approval-stale':decisions['fetched_at']='2000-01-01T00:00:00Z'
             if name=='approval-identity-unknown':decisions['events'][0]['actor']='fixture-unknown'
@@ -365,6 +390,8 @@ def verify(output):
                          "SCAFFOLD_APPROVAL_SOURCE": '' if name in ('approval-source-missing','no-go-approval-missing') else decision_path.relative_to(checkout).as_posix(),
                          "SCAFFOLD_AUTHORITY_SOURCE": '' if name=='approval-authority-missing' else authority_path.relative_to(checkout).as_posix(),
                          "SCAFFOLD_APPROVAL_POLICY_SHA256": '0'*64 if name=='approval-policy-mismatch' else approval_meta['policy_sha256'],
+                         "SCAFFOLD_TRACEABILITY": '' if name in ('trace-missing','no-go-trace-missing') else approval_meta['traceability'],
+                         "SCAFFOLD_TRACEABILITY_SHA256": '0'*64 if name=='trace-crosswalk-hash-mismatch' else approval_meta['traceability_sha256'],
                          "SCAFFOLD_PROFILE_ASSESSMENT": '' if name == 'missing-assessment' else
                              assessment_variants.get(name, gen_assessment if name == 'gen-topics-omitted' else assessment).relative_to(checkout).as_posix()}
             # Preserve tool lookup for the local shell and avoid passing CI credentials into the fixture.
@@ -393,7 +420,7 @@ def verify(output):
             require(review["go_no_go"]["actual_release_approval"] == "Not run", "unexpected release approval")
             if name == "pass":
                 require(review["go_no_go"]["gate_records"]["verdict"] == "Hold", "promotion should require approvals")
-            if name in ("no-go", "no-go-and-na-pending", "no-go-and-missing-inventory", "no-go-unbound", "no-go-unproven-provenance", "no-go-approval-missing"):
+            if name in ("no-go", "no-go-and-na-pending", "no-go-and-missing-inventory", "no-go-unbound", "no-go-unproven-provenance", "no-go-approval-missing", "no-go-trace-missing"):
                 require(review["g4_review"]["failed_suites"] == ["inference"], "failure must be on bound inference")
             results[name] = {
                 "job_id": job_id, "exit": run.returncode, "ci_verdict": ci["verdict"], "g4": g4, "recommendation": recommendation,

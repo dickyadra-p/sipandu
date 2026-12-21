@@ -26,6 +26,8 @@
         --approval-source "${SCAFFOLD_APPROVAL_SOURCE:-}" \
         --authority-source "${SCAFFOLD_AUTHORITY_SOURCE:-}" \
         --expected-approval-policy-sha256 "${SCAFFOLD_APPROVAL_POLICY_SHA256:-}" \
+        --traceability "${SCAFFOLD_TRACEABILITY:-}" \
+        --expected-traceability-sha256 "${SCAFFOLD_TRACEABILITY_SHA256:-}" \
         --expected-commit "${CI_COMMIT_SHA:-}" \
         --expected-catalog-sha256 "${SCAFFOLD_CATALOG_SHA256:-}" \
         --output "out/profile-evaluation/$CI_JOB_ID"
@@ -39,6 +41,7 @@
       - out/profile-evaluation/$CI_JOB_ID/profile-assessment-review.json
       - out/profile-evaluation/$CI_JOB_ID/provenance-review.json
       - out/profile-evaluation/$CI_JOB_ID/approval-source-review.json
+      - out/profile-evaluation/$CI_JOB_ID/traceability-review.json
       - out/profile-evaluation/$CI_JOB_ID/REVIEW.md
       - out/profile-evaluation/$CI_JOB_ID/review.json
       - out/profile-evaluation/$CI_JOB_ID/gate-target.json

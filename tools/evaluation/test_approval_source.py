@@ -7,6 +7,7 @@ import unittest
 import approval_source
 import prepare_bound_fixture
 import synthetic_approval_source
+import traceability
 from eval_core import read_json
 from gate_check import instant
 
@@ -19,11 +20,13 @@ class ApprovalSourceTest(unittest.TestCase):
         meta=synthetic_approval_source.prepare(self.root,out/'binding.json',out/'manifest.json',out/'decisions.json',out/'authority.json')
         self.policy=meta['policy_sha256'];self.manifest,_=read_json(out/'manifest.json')
         self.binding,_=read_json(out/'binding.json');self.decisions,_=read_json(out/'decisions.json');self.authority,_=read_json(out/'authority.json')
+        self.subjects=traceability.verify(self.root,meta['traceability'],meta['traceability_sha256'],
+                                          self.binding['target'],self.binding['candidate_fingerprint'])['subjects']
 
     def verify(self,decisions=None,authority=None,manifest=None,policy=None):
         return approval_source.verify(self.decisions if decisions is None else decisions,
             self.authority if authority is None else authority,self.manifest if manifest is None else manifest,
-            self.binding['target'],self.binding['candidate_fingerprint'],policy or self.policy)
+            self.binding['target'],self.binding['candidate_fingerprint'],policy or self.policy,self.subjects)
 
     def test_ready_is_synthetic_not_real_approval(self):
         result=self.verify();self.assertEqual(result['verdict'],'Ready for human review')

@@ -44,6 +44,8 @@ Receipt sintetis source → build → capture → pengamatan target juga diperik
 
 Adapter approval sintetis memeriksa snapshot keputusan serta snapshot identitas dan mandat yang terpisah. Referensi PRD, Intent–Plan, release, dan applicability dalam fixture tidak membuktikan sign-off atau RACI resmi. [Latihan sumber approval](docs/examples/ci/APPROVAL_SOURCE_OFFLINE.md).
 
+Crosswalk sintetis mengikat keputusan ke hash PRD, ID dan hash snapshot Intent yang disetujui, serta ID dan hash Plan. Pemeriksaan ini juga menahan perubahan isi Intent setelah approval; tautan Plan metadata pada fixture ditangani secara eksplisit. [Latihan traceability](docs/examples/ci/TRACEABILITY_OFFLINE.md).
+
 CI sintetis juga memerlukan assessment keenam profil dan jenis perilaku aksi yang diikat ke target. `action` memeriksa aksi deterministik; `agentic` memeriksa aksi agent; untuk scope campuran pilih keduanya. Assessment yang tidak lengkap atau bertentangan menghasilkan Hold, tetapi isinya tetap memerlukan validasi sumber dan pemilik domain. [Hasil uji dan contoh](docs/examples/ci/HASIL_PROFILE_ASSESSMENT_LOKAL.md).
 
 Approval untuk seluruh scope suite aksi deterministik dapat diajukan N/A melalui bukti dan konfirmasi HITL; versi yang tersedia hanya memverifikasi struktur fixture sintetis. Agentic tetap menjalankan kontrol approval-nya. [Latihan N/A](docs/examples/ci/ACTION_APPROVAL_NA_OFFLINE.md).

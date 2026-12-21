@@ -184,12 +184,14 @@ cc("G2-repo-connect.json", "repo", "connect", "--id", "onboarding", "--path", st
    "--base", "main", "--url", app.as_uri())
 intent = cc("G2-intent-create.json", "record", "create", "--kind", "intent", "--slug", "onboarding-dry-run",
             "--title", "Validasi alur pencarian onboarding secara sintetis")
-intent_path = write_record(intent, """
+intent_path = write_record(intent, f"""
 # Validasi alur pencarian onboarding secara sintetis
 
 ## Goal
 
 Telusuri satu contoh PRD onboarding v0.4 dengan sumber dan fallback hingga kandidat lokal dan rollback.
+
+PRD-SHA256: {g1['prd_sha256']}
 
 ## Non-goals
 
@@ -220,6 +222,8 @@ event("intent draft held before approval", intent=intent["id"], plan_count=0)
 approval = cc("G2-fixture-approval.json", "record", "approve", "--id", intent["id"], "--text",
               "SYN-G2-D01: keputusan tiruan untuk fixture dry run, tanpa persetujuan manusia atas proyek atau rilis.")
 assert "planning_recommended" in json.dumps(approval)
+shutil.copy2(intent_path, evidence / "G2-intent-approved.md")
+approved_intent_sha256 = digest(evidence / "G2-intent-approved.md")
 assert not list((circuit / "plans").glob("p*"))
 event("fixture intent approval produced planning recommendation", intent=intent["id"], plan_count=0)
 intent_target = target(f"prd:v0.4/{intent['id']}")
@@ -228,12 +232,14 @@ event("fixture planning request", intent=intent["id"], decision="SYN-G2-P01")
 guarded("G2-planning-ready", "plan", intent_target)
 plan = cc("G2-plan-create.json", "record", "create", "--kind", "plan", "--slug", "onboarding-local",
           "--title", "Jalankan suite pencarian dan rollback lokal", "--intent", intent["id"], "--repo", "onboarding")
-plan_path = write_record(plan, """
+plan_path = write_record(plan, f"""
 # Jalankan suite pencarian dan rollback lokal
 
 ## Outcome and repository scope
 
 Latihan repo `onboarding` mengikuti contoh PRD v0.4, REQ-001 s.d. REQ-005 dan AC terkait.
+
+Intent-SHA256: {approved_intent_sha256}
 
 ## Approach
 
@@ -259,6 +265,7 @@ shutil.copy2(intent_path, evidence / "G2-intent.md")
 shutil.copy2(plan_path, evidence / "G2-plan.md")
 g2 = {"cli": template_version, "template_commit": template_revision, "template_sha256": template_sha256,
       "intent": intent["id"], "plan": plan["id"],
+      "approved_intent_sha256": approved_intent_sha256, "plan_sha256": digest(plan_path),
       "check": check["ok"], "execute_fixture_decision": "SYN-G2-E01", "plan_order": order["plan_ids"]}
 save("G2-summary.json", g2)
 plan_target = target(f"prd:v0.4/{intent['id']}/{plan['id']}")
