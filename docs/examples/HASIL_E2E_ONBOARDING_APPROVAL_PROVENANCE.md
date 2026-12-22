@@ -66,3 +66,30 @@ Fingerprint binding suite adalah `3cf284e4c2926b21a99f5fcc6f83e940973b1c082c55dd
 3. Penilaian kelayakan kompensasi, identitas/mandat dan konfirmasi HITL belum diverifikasi ke sumber resmi. Pass fixture tidak menggantikan keputusan pemilik risiko, G4 atau G5.
 4. Arsip output fixture menyimpan sejumlah path relatif terhadap direktori sementara saat run. Hash arsip membuktikan isi yang disimpan, tetapi arsip belum dapat direplay langsung setelah direktori sementara dibersihkan; gunakan skrip run yang menyiapkan ulang fixture atau desain paket bukti yang portabel.
 5. Nilai baseline, ROI, kesiapan operasional dan acceptance pengguna di latihan adalah hipotesis sintetis; validasi dari pengukuran dan pemilik proyek sebelum rekomendasi nyata. Uji ini lokal, bukan job runner GitLab resmi atau staging.
+
+## Pengikatan G5 dan bukti portabel pada run berikutnya
+
+Run sintetis berikutnya membuat paket portabel berisi binding suite, salinan komponen A, PRD/Intent–Plan, review suite dan pin dua orang, log target A → B → A, hasil G5/ROI, serta `decision.json` yang mengikat hash dan kedua fingerprint. Paket diverifikasi ulang setelah ZIP diekstrak ke direktori baru. Ini menutup gap **konsistensi hubungan dan portabilitas verifikasi bukti untuk fixture ini**; arsip historis pada bagian sebelumnya tetap memiliki path sementara.
+
+Pada run ini fingerprint kandidat suite `04929a2290c6ac1d7cea7cfeddda8aa5f973e2b7d47fce73b264789e2b31db09` dan fingerprint manifest A `ec718689af755318a0d1e51031fe30773c6432dca4042217eca08465a25a241b` tetap berbeda karena rumusnya berbeda. Verifier menghitung ulang kedua identitas, mencocokkan source commit dan hash build/config/corpus, memeriksa fingerprint suite dan capture, memastikan target rollback kembali ke manifest A, lalu memastikan record G5 merujuk CI review, manifest A, ringkasan rollback, keputusan recovery, dan ROI yang diperiksa. HITL kompensasi dalam paket tetap fixture.
+
+| Pemeriksaan paket yang diekstrak | Hasil |
+| --- | --- |
+| Paket lengkap dengan hash packet yang dipin | Ready for human review |
+| Pin packet salah atau file bukti diubah | Hold |
+| Fingerprint rollback atau kandidat pada keputusan diubah, bahkan setelah inventory diperbarui | Hold |
+| Konfirmasi fixture dicabut, bahkan setelah hash terkait di record diperbarui | Hold |
+
+Rollback sintetis A → B → A adalah Pass → Fail → Pass, dengan pemulihan lokal sekitar 0,14 detik. Evaluasi profile fixture lengkap dan kasus negatif tetap dilakukan pada run baru; 82 unit test evaluation lulus. Rekomendasi `Go limited pilot (synthetic)` adalah hasil skenario ROI dan G5 **sintetis**, sedangkan `actual_approval` tetap `Not run`.
+
+Untuk membuat dan memverifikasi paket dari **dry run dan ZIP fixture yang sesuai**:
+
+```sh
+python3 tools/evaluation/package_portable_g5.py --dry-run /path/dry-run \
+  --fixture-zip /path/pass-fixture.zip --output /path/new-packet
+# Simpan packet_sha256 dari hasil pada kanal terpisah yang dipercaya.
+python3 tools/evaluation/verify_portable_g5.py --root /path/new-packet \
+  --expected-packet-sha256 HASH_PACKET_DARI_SUMBER_TEPERCAYA
+```
+
+Direktori output harus baru. Setelah dipindahkan atau diekstrak, gunakan verifier SiPandu tepercaya dan hash packet yang disediakan terpisah. Hash yang dihitung dari paket yang baru diterima sendiri hanya memeriksa konsistensi, bukan keaslian sumber. Verifier membaca salinan lokal yang diinventarisasi dan tidak bergantung pada path temporer di record aslinya. Paket mendukung **verifikasi ulang bukti yang disimpan**, bukan menjalankan ulang seluruh CI, membuktikan capture berasal dari binary, atau membuktikan provenance/approval manusia. Pin packet tepercaya, sumber build dan capture, serta identitas dan keputusan HITL resmi tetap perlu diselesaikan pada integrasi nyata; keputusan release nyata tetap Hold/Not run sampai bukti yang berlaku tersedia.
